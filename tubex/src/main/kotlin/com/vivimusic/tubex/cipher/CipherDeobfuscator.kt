@@ -106,10 +106,14 @@ object CipherDeobfuscator {
 
         Timber.tag(TAG).d("Deobfuscating cipher for $videoId: sig=${obfuscatedSig.take(20)}..., sp=$sigParam")
 
-        val webView = getOrCreateWebView(forceRefresh = isRetry) ?: return null
-
-        // Deobfuscate signature
-        val deobfuscatedSig = webView.deobfuscateSignature(obfuscatedSig)
+        val ejsSig = EjsCipherSolver.deobfuscateSignature(obfuscatedSig, forceRefresh = isRetry)
+        val deobfuscatedSig = if (!ejsSig.isNullOrBlank()) {
+            Timber.tag(TAG).d("EJS AST sig deobfuscation succeeded for $videoId")
+            ejsSig
+        } else {
+            val webView = getOrCreateWebView(forceRefresh = isRetry) ?: return null
+            webView.deobfuscateSignature(obfuscatedSig)
+        }
 
         // Build the URL with deobfuscated signature
         val separator = if ("?" in baseUrl) "&" else "?"
@@ -141,14 +145,17 @@ object CipherDeobfuscator {
         }
         val nValue = Uri.decode(nMatch.groupValues[1])
 
-        val webView = getOrCreateWebView(forceRefresh = false) ?: return url
-
-        if (!webView.nFunctionAvailable) {
-            Timber.tag(TAG).e("N-transform function was not discovered at init time")
-            return url
+        val ejsN = EjsCipherSolver.transformN(nValue)
+        val transformedN = if (!ejsN.isNullOrBlank()) {
+            ejsN
+        } else {
+            val webView = getOrCreateWebView(forceRefresh = false) ?: return url
+            if (!webView.nFunctionAvailable) {
+                Timber.tag(TAG).e("N-transform function was not discovered at init time")
+                return url
+            }
+            webView.transformN(nValue)
         }
-
-        val transformedN = webView.transformN(nValue)
 
         return url.replaceFirst(
             Regex("([?&])n=[^&]+"),

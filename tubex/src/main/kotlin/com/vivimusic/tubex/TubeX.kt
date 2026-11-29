@@ -7,6 +7,7 @@ package com.vivimusic.tubex
 import android.content.Context
 import android.net.ConnectivityManager
 import com.vivimusic.tubex.cipher.CipherDeobfuscator
+import com.vivimusic.tubex.cipher.EjsCipherSolver
 import com.vivimusic.tubex.cipher.PlayerConfigStore
 import com.vivimusic.tubex.cipher.PlayerJsFetcher
 import com.vivimusic.tubex.potoken.PoTokenGenerator
@@ -19,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /** Standalone YouTube stream extraction engine for ViviMusic, backed by vivi-playerx. */
 object TubeX {
-    const val VERSION = "1.0.3"
+    const val VERSION = "1.1.0"
     private const val TAG = "TubeX"
     private const val STREAM_CLIENT_FAILURE_TTL_MS = 5 * 60 * 1000L
     private const val DEFAULT_STREAM_TTL_SECONDS = 5 * 60
@@ -268,6 +269,7 @@ object TubeX {
 
     suspend fun refreshAfterStreamRejection(): Boolean {
         PlayerJsFetcher.invalidateCache()
+        EjsCipherSolver.close()
         return PlayerConfigStore.triggerUpdate()
     }
 
