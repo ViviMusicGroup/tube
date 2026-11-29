@@ -22,14 +22,10 @@ import java.io.File
  */
 object PlayerConfigStore {
     private const val TAG = "vivimusic_CipherConfig"
-    private val remoteUrl by lazy {
-        val shifted = intArrayOf(
-            111, 123, 123, 119, 122, 65, 54, 54, 125, 112, 125, 112, 116, 124, 122, 112,
-            106, 52, 106, 112, 119, 111, 108, 121, 53, 116, 114, 116, 107, 108, 125, 112,
-            115, 116, 112, 53, 126, 118, 121, 114, 108, 121, 122, 53, 107, 108, 125
-        )
-        shifted.map { (it - 7).toChar() }.joinToString("") + "/player_configs.json"
-    }
+    private const val JSDELIVR_URL =
+        "https://cdn.jsdelivr.net/gh/ViviMusicGroup/vivi-playerx@main/player_configs.json"
+    private const val GITHUB_RAW_URL =
+        "https://raw.githubusercontent.com/ViviMusicGroup/vivi-playerx/main/player_configs.json"
 
     private val httpClient by lazy {
         OkHttpClient.Builder()
@@ -90,15 +86,8 @@ object PlayerConfigStore {
      */
     suspend fun triggerUpdate(): Boolean = withContext(Dispatchers.IO) {
         try {
-            val request = Request.Builder()
-                .url(remoteUrl)
-                .header("User-Agent", "Mozilla/5.0")
-                .build()
-
-            httpClient.newCall(request).execute().use { response ->
-                if (response.isSuccessful) {
-                    val body = response.body?.string()
-                    if (!body.isNullOrEmpty()) {
+            val body = fetchConfigBody()
+            if (!body.isNullOrEmpty()) {
                         val remoteMap = parseJson(body)
                         if (remoteMap.isNotEmpty()) {
                             // Load bundled asset fallback configs to merge
@@ -134,14 +123,23 @@ object PlayerConfigStore {
                             return@withContext true
                         }
                     }
-                } else {
-                    Timber.tag(TAG).w("Remote configs update returned HTTP ${response.code}")
-                }
-            }
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Failed to update remote configs: ${e.message}")
         }
         false
+    }
+
+    private fun fetchConfigBody(): String? {
+        for (url in listOf(JSDELIVR_URL, GITHUB_RAW_URL)) {
+            runCatching {
+                val request = Request.Builder().url(url).header("User-Agent", "Mozilla/5.0").build()
+                httpClient.newCall(request).execute().use { response ->
+                    if (response.isSuccessful) return response.body?.string()
+                    Timber.tag(TAG).w("Remote configs update ($url) returned HTTP ${response.code}")
+                }
+            }.onFailure { Timber.tag(TAG).w(it, "Failed to fetch configs from $url") }
+        }
+        return null
     }
 
     /**
