@@ -1,10 +1,5 @@
 <div align="center">
-  <p>
-    <img src="icon/icon.png" width="56" height="56" align="center" alt="ViviMusic" />
-    &nbsp;&nbsp;
-    <strong>VIVI MUSIC</strong>
-  </p>
-
+  <img src="icon/icon.png" width="96" height="96" alt="TubeX" />
   <h1>TubeX</h1>
   <p>
     Fast, standalone YouTube audio stream extraction library built for

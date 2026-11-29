@@ -37,6 +37,8 @@ object CipherDeobfuscator {
 
     private var cipherWebView: CipherWebView? = null
     private var currentPlayerHash: String? = null
+    private val failedSigHashes = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private const val FAILED_HASH_TTL_MS = 15 * 60 * 1000L
 
     private val deobfuscateMutex = Mutex()
 
@@ -68,27 +70,20 @@ object CipherDeobfuscator {
      * Deobfuscate a signatureCipher stream URL.
      */
     suspend fun deobfuscateStreamUrl(signatureCipher: String, videoId: String): String? = deobfuscateMutex.withLock {
+        val currentHash = PlayerJsFetcher.getPlayerJs(forceRefresh = false)?.second
+        val failedAt = currentHash?.let { failedSigHashes[it] }
+        if (failedAt != null && (System.currentTimeMillis() - failedAt) < FAILED_HASH_TTL_MS) {
+            Timber.tag(TAG).d("Skipping sig deobfuscation for known unsupported hash $currentHash")
+            return@withLock null
+        }
         try {
             deobfuscateInternal(signatureCipher, videoId, isRetry = false)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Timber.tag(TAG).e(e, "Cipher deobfuscation failed, retrying with fresh JS: ${e.message}")
-            try {
-                PlayerJsFetcher.invalidateCache()
-                closeWebView()
-
-                // Trigger remote update first to self-heal
-                Timber.tag(TAG).d("Playback failure. Triggering remote config update...")
-                PlayerConfigStore.triggerUpdate()
-
-                deobfuscateInternal(signatureCipher, videoId, isRetry = true)
-            } catch (retryE: CancellationException) {
-                throw retryE
-            } catch (retryE: Exception) {
-                Timber.tag(TAG).e(retryE, "Cipher deobfuscation retry also failed: ${retryE.message}")
-                null
-            }
+            Timber.tag(TAG).w("Cipher deobfuscation failed for hash=$currentHash: ${e.message}")
+            currentHash?.let { failedSigHashes[it] = System.currentTimeMillis() }
+            null
         }
     }
 
