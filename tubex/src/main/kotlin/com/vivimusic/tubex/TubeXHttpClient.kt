@@ -69,14 +69,19 @@ internal object TubeXHttpClient {
         poToken: String?,
     ): TubeXPlayerResponse = withContext(Dispatchers.IO) {
         val bodyJson = buildPlayerBody(client, videoId, playlistId, signatureTimestamp, poToken)
+        val isWebClient = client.clientName.startsWith("WEB") || client.clientName.startsWith("TVHTML5")
         val reqBuilder = Request.Builder()
             .url(PLAYER_URL)
             .post(json.encodeToString(bodyJson).toRequestBody(JSON_MEDIA_TYPE))
             .header("User-Agent", client.userAgent)
             .header("X-YouTube-Client-Name", client.clientId)
             .header("X-YouTube-Client-Version", client.clientVersion)
-            .header("Origin", ORIGIN_YTM)
-            .header("Referer", "$ORIGIN_YTM/")
+            .apply {
+                if (isWebClient) {
+                    header("Origin", ORIGIN_YTM)
+                    header("Referer", "$ORIGIN_YTM/")
+                }
+            }
 
         TubeX.visitorData?.takeIf { it.isNotBlank() }?.let {
             reqBuilder.header("X-Goog-Visitor-Id", it)
