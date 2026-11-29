@@ -1,0 +1,236 @@
+/**
+ * vivimusic Project (C) 2026
+ * Licensed under GPL-3.0 | See git history for contributors
+ */
+package com.vivimusic.tubex
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+enum class StreamQuality { HIGH, LOW, AUTO }
+
+enum class IpVersion { AUTO, IPV4, IPV6 }
+
+data class ContentHints(
+    val isExplicit: Boolean? = null,
+    val isKidsContent: Boolean? = null,
+    val isLive: Boolean? = null,
+    val isUploaded: Boolean? = null,
+)
+
+class StreamResolveException(
+    message: String,
+    val reason: Reason = Reason.UNKNOWN,
+    cause: Throwable? = null,
+) : Exception(message, cause) {
+    enum class Reason { NETWORK, UNPLAYABLE, NO_FORMATS, UNKNOWN }
+}
+
+data class TubeXClient(
+    val clientName: String,
+    val clientVersion: String,
+    val clientId: String,
+    val userAgent: String,
+    val osName: String? = null,
+    val osVersion: String? = null,
+    val deviceMake: String? = null,
+    val deviceModel: String? = null,
+    val androidSdkVersion: String? = null,
+    val loginSupported: Boolean = false,
+    val loginRequired: Boolean = false,
+    val useSignatureTimestamp: Boolean = false,
+    val isEmbedded: Boolean = false,
+    val useWebPoTokens: Boolean = false,
+    val requirePoToken: Boolean = false,
+    val includeUserAgentInContext: Boolean = false,
+) {
+    companion object {
+        private const val UA_WEB = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+
+        val WEB_REMIX = TubeXClient(
+            clientName = "WEB_REMIX",
+            clientVersion = "1.20261115.14.00",
+            clientId = "67",
+            userAgent = UA_WEB,
+            loginSupported = true,
+            useSignatureTimestamp = true,
+            useWebPoTokens = true,
+        )
+
+        val ANDROID_VR_1_43_32 = TubeXClient(
+            clientName = "ANDROID_VR",
+            clientVersion = "1.43.32",
+            clientId = "28",
+            userAgent = "com.google.android.apps.youtube.vr.oculus/1.43.32 (Linux; U; Android 12; en_US; Quest 3; Build/SQ3A.220605.009.A1; Cronet/107.0.5284.2)",
+            osName = "Android",
+            osVersion = "12",
+            deviceMake = "Oculus",
+            deviceModel = "Quest 3",
+            androidSdkVersion = "32",
+        )
+
+        val ANDROID_VR_1_65_10 = TubeXClient(
+            clientName = "ANDROID_VR",
+            clientVersion = "1.65.10",
+            clientId = "28",
+            userAgent = "com.google.android.apps.youtube.vr.oculus/1.65.10 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
+            osName = "Android",
+            osVersion = "12L",
+            deviceMake = "Oculus",
+            deviceModel = "Quest 3",
+            androidSdkVersion = "32",
+            includeUserAgentInContext = true,
+        )
+
+        val IOS = TubeXClient(
+            clientName = "IOS",
+            clientVersion = "21.03.1",
+            clientId = "5",
+            userAgent = "com.google.ios.youtube/21.03.1 (iPhone16,2; U; CPU iOS 18_2 like Mac OS X;)",
+            osVersion = "18.2.22C152",
+        )
+
+        val VISIONOS = TubeXClient(
+            clientName = "VISIONOS",
+            clientVersion = "0.1",
+            clientId = "101",
+            userAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15",
+            osName = "visionOS",
+            osVersion = "1.3.21O771",
+            deviceMake = "Apple",
+            deviceModel = "RealityDevice14,1",
+        )
+
+        val TVHTML5 = TubeXClient(
+            clientName = "TVHTML5",
+            clientVersion = "7.20260114.12.00",
+            clientId = "7",
+            userAgent = "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version",
+            loginSupported = true,
+            useSignatureTimestamp = true,
+        )
+
+        val TVHTML5_SIMPLY = TubeXClient(
+            clientName = "TVHTML5_SIMPLY",
+            clientVersion = "1.0",
+            clientId = "75",
+            userAgent = "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version",
+            useSignatureTimestamp = true,
+        )
+
+        val WEB_CREATOR = TubeXClient(
+            clientName = "WEB_CREATOR",
+            clientVersion = "1.20260114.00.00",
+            clientId = "62",
+            userAgent = UA_WEB,
+            loginSupported = true,
+            loginRequired = true,
+            useSignatureTimestamp = true,
+        )
+
+        fun resolveClients(hints: ContentHints): List<TubeXClient> = when {
+            hints.isUploaded == true -> listOf(TVHTML5, WEB_REMIX, WEB_CREATOR, IOS)
+            hints.isLive == true -> listOf(VISIONOS, ANDROID_VR_1_65_10, IOS, TVHTML5, WEB_REMIX, WEB_CREATOR, TVHTML5_SIMPLY)
+            hints.isKidsContent == true -> listOf(VISIONOS, ANDROID_VR_1_65_10, IOS, TVHTML5, WEB_REMIX, TVHTML5_SIMPLY, WEB_CREATOR)
+            hints.isExplicit == true -> listOf(VISIONOS, IOS, TVHTML5, WEB_REMIX)
+            else -> listOf(VISIONOS, ANDROID_VR_1_65_10, ANDROID_VR_1_43_32, IOS, WEB_REMIX, TVHTML5, TVHTML5_SIMPLY)
+        }
+    }
+}
+
+@Serializable
+data class TubeXPlayerResponse(
+    val playabilityStatus: PlayabilityStatus,
+    val playerConfig: PlayerConfig? = null,
+    val streamingData: StreamingData? = null,
+    val videoDetails: VideoDetails? = null,
+    @SerialName("playbackTracking")
+    val playbackTracking: PlaybackTracking? = null,
+) {
+    @Serializable
+    data class PlayabilityStatus(
+        val status: String,
+        val reason: String? = null,
+    )
+
+    @Serializable
+    data class PlayerConfig(
+        val audioConfig: AudioConfig? = null,
+    ) {
+        @Serializable
+        data class AudioConfig(
+            val loudnessDb: Double? = null,
+            val perceptualLoudnessDb: Double? = null,
+        )
+    }
+
+    @Serializable
+    data class StreamingData(
+        val formats: List<Format>? = null,
+        val adaptiveFormats: List<Format> = emptyList(),
+        val expiresInSeconds: Int = 300,
+    ) {
+        @Serializable
+        data class Format(
+            val itag: Int,
+            val url: String? = null,
+            val mimeType: String = "",
+            val bitrate: Int = 0,
+            val width: Int? = null,
+            val height: Int? = null,
+            val contentLength: Long? = null,
+            val quality: String = "",
+            val fps: Int? = null,
+            val qualityLabel: String? = null,
+            val averageBitrate: Int? = null,
+            val audioQuality: String? = null,
+            val approxDurationMs: String? = null,
+            val audioSampleRate: Int? = null,
+            val audioChannels: Int? = null,
+            val loudnessDb: Double? = null,
+            val lastModified: Long? = null,
+            val signatureCipher: String? = null,
+            val cipher: String? = null,
+            val audioTrack: AudioTrack? = null,
+        ) {
+            val isAudio: Boolean get() = width == null
+            val isOriginal: Boolean get() = audioTrack?.isAutoDubbed == null
+
+            @Serializable
+            data class AudioTrack(
+                val displayName: String? = null,
+                val id: String? = null,
+                val isAutoDubbed: Boolean? = null,
+            )
+        }
+    }
+
+    @Serializable
+    data class VideoDetails(
+        val videoId: String,
+        val title: String? = null,
+        val author: String? = null,
+        val channelId: String = "",
+        val lengthSeconds: String = "",
+        val musicVideoType: String? = null,
+        val viewCount: String? = null,
+        val thumbnail: Thumbnails? = null,
+    ) {
+        @Serializable
+        data class Thumbnails(val thumbnails: List<Thumbnail> = emptyList())
+
+        @Serializable
+        data class Thumbnail(val url: String, val width: Int = 0, val height: Int = 0)
+    }
+
+    @Serializable
+    data class PlaybackTracking(
+        @SerialName("videostatsPlaybackUrl")
+        val videostatsPlaybackUrl: UrlHolder? = null,
+        @SerialName("videostatsWatchtimeUrl")
+        val videostatsWatchtimeUrl: UrlHolder? = null,
+    ) {
+        @Serializable
+        data class UrlHolder(@SerialName("baseUrl") val baseUrl: String? = null)
+    }
+}

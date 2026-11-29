@@ -1,0 +1,747 @@
+{
+  "schemaVersion": 1,
+  "players": {
+    "9c249f6f": {
+      "sig": "Tl(48,5831,INPUT)",
+      "nClass": "W_",
+      "sts": 20602,
+      "aliases": [
+        "a6fc27c5"
+      ]
+    },
+    "4f38b487": {
+      "sig": "Tl(48,5831,INPUT)",
+      "nClass": "W_",
+      "sts": 20602,
+      "aliases": [
+        "1215646b"
+      ]
+    },
+    "5cabb421": {
+      "sig": "Qp(25,37,INPUT)",
+      "nClass": "W1",
+      "sts": 20606,
+      "aliases": [
+        "94f9ca52"
+      ]
+    },
+    "9d2ef9ef": {
+      "sig": "v0(35,4499,INPUT)",
+      "nClass": "uY",
+      "sts": 20607,
+      "aliases": [
+        "6fb43da5"
+      ]
+    },
+    "69e2a55d": {
+      "sig": "Jf(20,3699,INPUT)",
+      "nClass": "iE",
+      "sts": 20611,
+      "aliases": [
+        "70d8066f"
+      ]
+    },
+    "ce74690f": {
+      "sig": "$9(2,6487,INPUT)",
+      "nClass": "cV",
+      "sts": 20612,
+      "aliases": [
+        "a5669e32"
+      ]
+    },
+    "16ee6936": {
+      "sig": "mP(4,155,INPUT)",
+      "nClass": "Yx",
+      "sts": 20613,
+      "aliases": [
+        "ca366632"
+      ]
+    },
+    "6b8eecd5": {
+      "sig": "mP(4,155,INPUT)",
+      "nClass": "Yx",
+      "sts": 20613,
+      "aliases": [
+        "6ea478fa"
+      ]
+    },
+    "445213fb": {
+      "sig": "mP(4,155,INPUT)",
+      "nClass": "Yx",
+      "sts": 20613,
+      "aliases": [
+        "d62bd338"
+      ]
+    },
+    "a32660fc": {
+      "sig": "mP(4,155,INPUT)",
+      "nClass": "Yx",
+      "sts": 20613,
+      "aliases": [
+        "e786ad71"
+      ]
+    },
+    "959dabb2": {
+      "sig": "IR(84,305,INPUT)",
+      "nClass": "Ga",
+      "sts": 20614,
+      "aliases": [
+        "79c1b58e"
+      ]
+    },
+    "bb52fe90": {
+      "sig": "Ez(5,408,INPUT)",
+      "nClass": "Oq",
+      "sts": 20615,
+      "aliases": [
+        "f6046ecd"
+      ]
+    },
+    "1acfe3aa": {
+      "sig": "na(16,3372,INPUT)",
+      "nClass": "dn",
+      "sts": 20616,
+      "aliases": [
+        "fbcdec38"
+      ]
+    },
+    "c7119fda": {
+      "sig": "na(16,3372,INPUT)",
+      "nClass": "dn",
+      "sts": 20616,
+      "aliases": [
+        "bfba3b57"
+      ]
+    },
+    "88c25a98": {
+      "sig": "il(16,3372,INPUT)",
+      "nClass": "e4",
+      "sts": 20616,
+      "aliases": [
+        "62100781"
+      ]
+    },
+    "712f0810": {
+      "sig": "il(16,3372,INPUT)",
+      "nClass": "e4",
+      "sts": 20616,
+      "aliases": [
+        "02a03f06"
+      ]
+    },
+    "ae0b654c": {
+      "sig": "Ge(91,8257,INPUT)",
+      "nClass": "bK",
+      "sts": 20618,
+      "aliases": [
+        "efc5f0ec"
+      ]
+    },
+    "5beb355b": {
+      "sig": "Ge(91,8257,INPUT)",
+      "nClass": "bK",
+      "sts": 20618,
+      "aliases": [
+        "b627b8c4"
+      ]
+    },
+    "b16e1fcb": {
+      "sig": "bA(6,1281,INPUT)",
+      "nClass": "rr",
+      "sts": 20619,
+      "aliases": [
+        "519ee1b2"
+      ]
+    },
+    "b04445d4": {
+      "sig": "bA(6,1281,INPUT)",
+      "nClass": "rr",
+      "sts": 20619,
+      "aliases": [
+        "b8dc0882"
+      ]
+    },
+    "101d8d29": {
+      "sig": "DX(6,1281,INPUT)",
+      "nClass": "bD",
+      "sts": 20619,
+      "aliases": [
+        "d0593fc3"
+      ]
+    },
+    "8583bbc2": {
+      "sig": "DX(6,1281,INPUT)",
+      "nClass": "bD",
+      "sts": 20619,
+      "aliases": [
+        "cf7c7281"
+      ]
+    },
+    "302f98ca": {
+      "sig": "DX(6,1281,INPUT)",
+      "nClass": "bD",
+      "sts": 20619,
+      "aliases": [
+        "f0c9d2bf"
+      ]
+    },
+    "f291f880": {
+      "sig": "BK(15,4053,INPUT)",
+      "nClass": "iz",
+      "sts": 20620,
+      "aliases": [
+        "64628ab1"
+      ]
+    },
+    "0b359740": {
+      "sig": "BK(15,4053,INPUT)",
+      "nClass": "iz",
+      "sts": 20620,
+      "aliases": [
+        "c902801c"
+      ]
+    },
+    "f0a916b1": {
+      "sig": "BK(15,4053,INPUT)",
+      "nClass": "iz",
+      "sts": 20620,
+      "aliases": [
+        "9bbe161b"
+      ]
+    },
+    "ac678d18": {
+      "sig": "BK(15,4053,INPUT)",
+      "nClass": "iz",
+      "sts": 20620,
+      "aliases": [
+        "a6fa4805"
+      ]
+    },
+    "d2972ab1": {
+      "sig": "U2(4,4595,INPUT)",
+      "nClass": "Mh",
+      "sts": 20621,
+      "aliases": [
+        "917d27d0"
+      ]
+    },
+    "c0c02e9a": {
+      "sig": "rh(4,4595,INPUT)",
+      "nClass": "T7",
+      "sts": 20621,
+      "aliases": [
+        "a0cedc12"
+      ]
+    },
+    "3ee6de37": {
+      "sig": "Mh(4,4595,INPUT)",
+      "nClass": "gX",
+      "sts": 20621,
+      "aliases": [
+        "59dc247f"
+      ]
+    },
+    "1cf32b49": {
+      "sig": "Mh(4,4595,INPUT)",
+      "nClass": "gX",
+      "sts": 20621,
+      "aliases": [
+        "e42f9538"
+      ]
+    },
+    "c5a9b924": {
+      "sig": "U2(4,4595,INPUT)",
+      "nClass": "Mh",
+      "sts": 20621,
+      "aliases": [
+        "1470b620"
+      ]
+    },
+    "4d52384b": {
+      "sig": "Mh(4,4595,INPUT)",
+      "nClass": "gX",
+      "sts": 20621,
+      "aliases": [
+        "21274796"
+      ]
+    },
+    "cb0c1314": {
+      "sig": "Hl(1,8889,INPUT)",
+      "nClass": "Fo",
+      "sts": 20622,
+      "aliases": [
+        "37134aca"
+      ]
+    },
+    "2f2d5103": {
+      "sig": "Hl(1,8889,INPUT)",
+      "nClass": "Fo",
+      "sts": 20622,
+      "aliases": [
+        "5cedae84"
+      ]
+    },
+    "4918c89a": {
+      "sig": "Bi(10,835,INPUT)",
+      "nClass": "of",
+      "sts": 20632,
+      "aliases": []
+    },
+    "0053e6c9": {
+      "sig": "zf(5,4574,Yz(17,6020,INPUT))",
+      "nClass": "B3",
+      "sts": 20633,
+      "aliases": []
+    },
+    "f551602d": {
+      "sig": "vR(4,6111,jZ(25,7600,INPUT))",
+      "nClass": "Vg",
+      "sts": 20639,
+      "aliases": []
+    },
+    "ecd4b80a": {
+      "sig": "C3(14,932,f3(21,4296,INPUT))",
+      "nClass": "WM",
+      "sts": 20640,
+      "aliases": []
+    },
+    "66a6ea83": {
+      "sig": "C3(14,932,f3(21,4296,INPUT))",
+      "nClass": "WM",
+      "sts": 20640,
+      "aliases": []
+    },
+    "dd53c628": {
+      "sig": "xz(4,7019,J6(10,7390,INPUT))",
+      "nClass": "cY",
+      "sts": 20642,
+      "aliases": []
+    },
+    "9b33d56a": {
+      "sig": "xX(49,2742,Ya(24,6837,INPUT))",
+      "nClass": "tA",
+      "sts": 20646,
+      "aliases": []
+    },
+    "882a803a": {
+      "sig": "WB(27,5330,Vk(38,2047,INPUT))",
+      "nClass": "yk",
+      "sts": 20648,
+      "aliases": []
+    },
+    "3241c7eb": {
+      "sig": "OI(35,7321,x9(6,8270,INPUT))",
+      "nClass": "uS",
+      "sts": 20649,
+      "aliases": []
+    },
+    "093b19ed": {
+      "sig": "RO(4,8693,ze(17,3137,INPUT))",
+      "nClass": "qY",
+      "sts": 20653,
+      "aliases": []
+    },
+    "dfc3d2b2": {
+      "sig": "OI(35,7321,x9(6,8270,INPUT))",
+      "nClass": "uS",
+      "sts": 20649,
+      "aliases": []
+    },
+    "c80bf7e2": {
+      "sig": "rD(33,8385,Hd(80,3103,INPUT))",
+      "nClass": "ei",
+      "sts": 20654,
+      "aliases": []
+    },
+    "7a7969c2": {
+      "sig": "Zr(23,570,f5(1,50,INPUT))",
+      "nClass": "A_",
+      "sts": 20655,
+      "aliases": []
+    },
+    "a401a70f": {
+      "sig": "yq(11,8329,Sr(8,1615,INPUT))",
+      "nClass": "qC",
+      "sts": 20658,
+      "aliases": []
+    },
+    "15147aab": {
+      "sig": "Zi(74,5645,BO(2,6112,INPUT))",
+      "nClass": "on",
+      "sts": 20656,
+      "aliases": []
+    },
+    "b81a9a58": {
+      "sig": "Rh(11,5906,oh(4,766,INPUT))",
+      "nClass": "Gx",
+      "sts": 20660,
+      "aliases": []
+    },
+    "bed7a914": {
+      "sig": "wzh(10,6027,GL(2,443,INPUT))",
+      "nClass": "Nk",
+      "sts": 20662,
+      "aliases": []
+    },
+    "02fa8099": {
+      "sig": "cE(16,7711,C6(48,8118,INPUT))",
+      "nClass": "qU",
+      "sts": 20661,
+      "aliases": []
+    },
+    "ca042962": {
+      "sig": "KZ(10,3155,eT(17,4021,INPUT))",
+      "nClass": "m$",
+      "sts": 20663,
+      "aliases": []
+    },
+    "ea6f527e": {
+      "sig": "kG(2,7008,wq(33,5620,INPUT))",
+      "nClass": "mv",
+      "sts": 20667,
+      "aliases": []
+    },
+    "854a788e": {
+      "sig": "DN(2,1781,Ng(8,5308,INPUT))",
+      "nClass": "tL",
+      "sts": 20668,
+      "aliases": []
+    },
+    "341562bc": {
+      "sig": "Ii(1,566,hW(8,8669,INPUT))",
+      "nClass": "as",
+      "sts": 20670,
+      "aliases": []
+    },
+    "39e52c11": {
+      "sig": "oT(72,3090,hn(90,6217,INPUT))",
+      "nClass": "tn",
+      "sts": 20675,
+      "aliases": []
+    },
+    "8d2a370b": {
+      "sig": "P_(4,4884,ri(74,2272,INPUT))",
+      "nClass": "ti",
+      "sts": 20672,
+      "aliases": []
+    },
+    "b1558f06": {
+      "sig": "oT(72,3090,hn(90,6217,INPUT))",
+      "nClass": "tn",
+      "sts": 20675,
+      "aliases": []
+    },
+    "b0d2d49a": {
+      "sig": "EP(4,4216,sy(61,4843,INPUT))",
+      "nClass": "eg",
+      "sts": 20676,
+      "aliases": []
+    },
+    "1812d523": {
+      "sig": "FJ(27,6907,BW(9,4260,INPUT))",
+      "nClass": "kw",
+      "sts": 20677,
+      "aliases": []
+    },
+    "c74cbcd6": {
+      "sig": "BW(27,6907,TZ(9,4260,INPUT))",
+      "nClass": "kw",
+      "sts": 20677,
+      "aliases": []
+    },
+    "3891b194": {
+      "sig": "pB(20,268,JQ(74,8344,INPUT))",
+      "nClass": "cY",
+      "sts": 20681,
+      "aliases": []
+    },
+    "e64c7e20": {
+      "sig": "by(27,3031,eW(3,6515,INPUT))",
+      "nClass": "pS",
+      "sts": 20684,
+      "aliases": []
+    },
+    "e937390a": {
+      "sig": "bf(27,3031,kK(3,6515,INPUT))",
+      "nClass": "IV",
+      "sts": 20684,
+      "aliases": []
+    },
+    "2574220e": {
+      "sig": "Af(2,5322,nh(25,100,INPUT))",
+      "nClass": "cU",
+      "sts": 20683,
+      "aliases": []
+    },
+    "b7457b7c": {
+      "sig": "OD(27,1019,yD(3,493,INPUT))",
+      "nClass": "Bq",
+      "sts": 20688,
+      "aliases": []
+    },
+    "06ab6907": {
+      "sig": "vQ(29,4063,ki(29,254,INPUT))",
+      "nClass": "TW",
+      "sts": 20690,
+      "aliases": []
+    },
+    "6a0e84d6": {
+      "sig": "Ik(2,8129,c3(16,8307,INPUT))",
+      "nClass": "sP",
+      "sts": 20689,
+      "aliases": []
+    },
+    "9470c977": {
+      "sig": "Of(8,131,Of(43,5040,INPUT))",
+      "nClass": "wO",
+      "sts": 20696,
+      "aliases": []
+    },
+    "f572e43c": {
+      "sig": "rY(19,3017,V$(4,3914,INPUT))",
+      "nClass": "um",
+      "sts": 20697,
+      "aliases": []
+    },
+    "8c3fda2d": {
+      "sig": "cW(8,7960,DM(51,5251,INPUT))",
+      "nClass": "jZ",
+      "sts": 20702,
+      "aliases": []
+    },
+    "1c642fb9": {
+      "sig": "lx(2,1756,we(21,2215,INPUT))",
+      "nClass": "cm",
+      "sts": 20710,
+      "aliases": []
+    },
+    "4fd832e7": {
+      "sig": "$P(89,5075,Sk(11,1601,INPUT))",
+      "nClass": "VB",
+      "sts": 20711,
+      "aliases": []
+    },
+    "ecb23058": {
+      "sig": "mL(2,7008,KP(74,3329,INPUT))",
+      "nClass": "lx",
+      "sts": 20712,
+      "aliases": []
+    },
+    "dac2d7b2": {
+      "sig": "wQ(38,8348,tp(7,588,INPUT))",
+      "nClass": "bB",
+      "sts": 20716,
+      "aliases": []
+    },
+    "7460dd14": {
+      "sig": "hQ(42,3026,WH(1,2446,INPUT))",
+      "nClass": "ZO",
+      "sts": 20717,
+      "aliases": []
+    },
+    "fb50cd46": {
+      "sig": "LC(1,2648,s1(20,1062,INPUT))",
+      "nClass": "tl",
+      "sts": 20719,
+      "aliases": []
+    },
+    "57bae81f": {
+      "sig": "Rf(17,3048,C9(3,330,INPUT))",
+      "nClass": "WP",
+      "sts": 20723,
+      "aliases": []
+    },
+    "8ab5c328": {
+      "sig": "Qn(64,5919,Df(6,5733,INPUT))",
+      "nClass": "CJ",
+      "sts": 20725,
+      "aliases": []
+    },
+    "1f293754": {
+      "sig": "Sc(4,5550,EG(29,6147,INPUT))",
+      "nClass": "t$",
+      "sts": 20726,
+      "aliases": []
+    },
+    "1b3be681": {
+      "sig": "wh(8,7480,r5(4,5835,INPUT))",
+      "nClass": "jJ",
+      "sts": 20728,
+      "aliases": []
+    },
+    "f2999a12": {
+      "sig": "Hf(29,1951,EH(22,4197,INPUT))",
+      "nClass": "ol",
+      "sts": 20731,
+      "aliases": []
+    },
+    "ec429320": {
+      "sig": "lF(41,5834,Rj(1,2449,INPUT))",
+      "nClass": "Ay",
+      "sts": 20733,
+      "aliases": []
+    },
+    "5203c085": {
+      "sig": "rb(6,3439,mi(24,1406,INPUT))",
+      "nClass": "bo",
+      "sts": 20732,
+      "aliases": []
+    },
+    "22cb88bc": {
+      "sig": "s8(53,5260,RU(25,214,INPUT))",
+      "nClass": "vA",
+      "sts": 20737,
+      "aliases": []
+    },
+    "21090930": {
+      "sig": "RG(3,5455,S3(14,1214,INPUT))",
+      "nClass": "xa",
+      "sts": 20738,
+      "aliases": []
+    },
+    "0229cd64": {
+      "sig": "P1(19,1204,qE(61,7141,INPUT))",
+      "nClass": "bB",
+      "sts": 20739,
+      "aliases": []
+    },
+    "c271e571": {
+      "sig": "a0(73,7799,Eq(55,3211,INPUT))",
+      "nClass": "kq",
+      "sts": 20740,
+      "aliases": []
+    },
+    "67288f35": {
+      "sig": "Ww(23,7069,mr(19,7308,INPUT))",
+      "nClass": "Vw",
+      "sts": 20744,
+      "aliases": []
+    },
+    "55de7e60": {
+      "sig": "zl(19,5120,Rm(71,5678,INPUT))",
+      "nClass": "Gx",
+      "sts": 20745,
+      "aliases": []
+    },
+    "cbcfbf2f": {
+      "sig": "Gl(16,1453,ra(7,5412,INPUT))",
+      "nClass": "Fl",
+      "sts": 20746,
+      "aliases": []
+    },
+    "dce23b30": {
+      "sig": "bi(16,1453,Ax(7,5412,INPUT))",
+      "nClass": "aL",
+      "sts": 20746,
+      "aliases": []
+    },
+    "6b2fce74": {
+      "sig": "zb(8,6467,Ab(2,821,INPUT))",
+      "nClass": "yb",
+      "sts": 20751,
+      "aliases": []
+    },
+    "096efeec": {
+      "sig": "Ok(7,6007,Nk(44,722,INPUT))",
+      "nClass": "Nx",
+      "sts": 20752,
+      "aliases": []
+    },
+    "67c916c1": {
+      "sig": "vk(48,5807,Qg(5,6688,INPUT))",
+      "nClass": "tk",
+      "sts": 20754,
+      "aliases": []
+    },
+    "11a45ffb": {
+      "sig": "Qxa(2,2830,Ps(41,3667,INPUT))",
+      "nClass": "hq",
+      "sts": 20753,
+      "aliases": []
+    },
+    "4efb8b2c": {
+      "sig": "vk(48,5807,Qg(5,6688,INPUT))",
+      "nClass": "tk",
+      "sts": 20754,
+      "aliases": []
+    },
+    "d9ba1984": {
+      "sig": "QD(56,7107,GD(48,1762,INPUT))",
+      "nClass": "HD",
+      "sts": 20759,
+      "aliases": []
+    },
+    "4a1e575f": {
+      "sig": "bs(9,1900,Vq(66,6525,INPUT))",
+      "nClass": "Wq",
+      "sts": 20758,
+      "aliases": []
+    },
+    "ef321720": {
+      "sig": "TG(56,7107,eK(48,1762,INPUT))",
+      "nClass": "xx",
+      "sts": 20759,
+      "aliases": []
+    },
+    "a5c2aafe": {
+      "sig": "gm(17,2144,$g(8,5909,INPUT))",
+      "nClass": "ch",
+      "sts": 20760,
+      "aliases": []
+    },
+    "f5321ed3": {
+      "sig": "pp(17,3100,hf(4,5991,INPUT))",
+      "nClass": "kf",
+      "sts": 20761,
+      "aliases": []
+    },
+    "fad7e4e9": {
+      "sig": "hj(3,3345,jo(12,3130,INPUT))",
+      "nClass": "io",
+      "sts": 20767,
+      "aliases": []
+    },
+    "ad8d59ae": {
+      "sig": "Wj(41,482,ia(47,7258,INPUT))",
+      "nClass": "gl",
+      "sts": 20768,
+      "aliases": []
+    },
+    "b559f50c": {
+      "sig": "Go(4,5086,Hx(34,743,INPUT))",
+      "nClass": "Rs",
+      "sts": 20770,
+      "aliases": []
+    },
+    "983e9c18": {
+      "sig": "Yx(34,6729,Tp(11,2542,INPUT))",
+      "nClass": "Xx",
+      "sts": 20773,
+      "aliases": []
+    },
+    "6b3d0364": {
+      "sig": "im(20,3725,jm(18,7422,INPUT))",
+      "nClass": "hm",
+      "sts": 20774,
+      "aliases": []
+    },
+    "7f755914": {
+      "sig": "Hp(1,1727,ZP(6,536,INPUT))",
+      "nClass": "Cp",
+      "sts": 20775,
+      "aliases": []
+    },
+    "b485e332": {
+      "sig": "Yo(3,7911,Zo(2,253,INPUT))",
+      "nClass": "Xo",
+      "sts": 20779,
+      "aliases": []
+    },
+    "9244921b": {
+      "sig": "od(2,7762,pd(13,3764,INPUT))",
+      "nClass": "nd",
+      "sts": 20780,
+      "aliases": []
+    }
+  }
+}
