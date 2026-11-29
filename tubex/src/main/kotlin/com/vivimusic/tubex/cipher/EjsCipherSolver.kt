@@ -32,6 +32,7 @@ object EjsCipherSolver {
     private val solverMutex = Mutex()
     private var solverWebView: SolverWebView? = null
     private var solverHash: String? = null
+    private var failedInitHash: String? = null
 
     suspend fun deobfuscateSignature(obfuscatedSig: String, forceRefresh: Boolean = false): String? =
         solverMutex.withLock {
@@ -73,6 +74,7 @@ object EjsCipherSolver {
         }
         solverWebView = null
         solverHash = null
+        failedInitHash = null
     }
 
     private suspend fun getOrCreateSolver(forceRefresh: Boolean): SolverWebView? {
@@ -81,6 +83,7 @@ object EjsCipherSolver {
         }
         val result = PlayerJsFetcher.getPlayerJs(forceRefresh = forceRefresh) ?: return null
         val (playerJs, hash) = result
+        if (failedInitHash == hash) return null
         solverWebView?.let { existing ->
             if (solverHash == hash) return existing
             closeLocked()
@@ -88,6 +91,9 @@ object EjsCipherSolver {
         return try {
             Timber.tag(TAG).d("Initializing EJS AST solver (hash=$hash, ${playerJs.length} chars)")
             SolverWebView.create(CipherDeobfuscator.appContext, playerJs).also {
+                if (!it.sigFunctionAvailable && !it.nFunctionAvailable) {
+                    failedInitHash = hash
+                }
                 solverWebView = it
                 solverHash = hash
             }
