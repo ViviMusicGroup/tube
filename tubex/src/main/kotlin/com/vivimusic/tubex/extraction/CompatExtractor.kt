@@ -135,6 +135,12 @@ class InnerTubeExtractor(
         tokenProvider.prewarm(innerTube.cookie)
     }
 
+    private const val BOT_COOLDOWN_MS = 5 * 60 * 1000L
+    private val botRejectedUntilMs = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    @Volatile private var lastSessionKey: String? = null
+
+    private fun clientKey(client: TubeXClient): String = "${client.clientName}:${client.clientVersion}"
+
     suspend fun extract(
         videoId: String,
         hints: ContentHints = ContentHints(),
@@ -143,6 +149,11 @@ class InnerTubeExtractor(
         clientPlaybackNonce: String = generateClientPlaybackNonce(),
     ): ExtractedStream? {
         val isLoggedIn = !innerTube.cookie.isNullOrBlank()
+        val sessionKey = "${innerTube.cookie.orEmpty()}|${innerTube.visitorData.orEmpty()}"
+        if (sessionKey != lastSessionKey) {
+            botRejectedUntilMs.clear()
+            lastSessionKey = sessionKey
+        }
         val coreHints = CoreContentHints(
             isExplicit = hints.isExplicit,
             isKidsContent = hints.isKidsContent,
@@ -162,10 +173,15 @@ class InnerTubeExtractor(
             throw StreamResolveException("No eligible clients for $videoId", StreamResolveException.Reason.UNPLAYABLE)
         }
 
+        val now = System.currentTimeMillis()
+        val activeCandidates = candidates
+            .filter { (botRejectedUntilMs[clientKey(it)] ?: 0L) <= now }
+            .ifEmpty { candidates }
+
         var lastError: Throwable? = null
         var lastReason = StreamResolveException.Reason.UNKNOWN
 
-        for (client in candidates) {
+        for (client in activeCandidates) {
             try {
                 val sts = if (client.useSignatureTimestamp) CipherDeobfuscator.signatureTimestamp() else null
                 val poToken = if (client.useWebPoTokens) {
@@ -189,8 +205,16 @@ class InnerTubeExtractor(
 
                 if (response.playabilityStatus.status != "OK") {
                     lastReason = StreamResolveException.Reason.UNPLAYABLE
-                    val msg = "${client.clientName}: ${response.playabilityStatus.status} (${response.playabilityStatus.reason.orEmpty()})"
+                    val status = response.playabilityStatus.status
+                    val reason = response.playabilityStatus.reason.orEmpty()
+                    val msg = "${client.clientName}: $status ($reason)"
                     timber.log.Timber.tag("TubeX").w("Client rejected for $videoId -> $msg")
+                    if (status == "LOGIN_REQUIRED" ||
+                        reason.contains("not a bot", ignoreCase = true) ||
+                        reason.contains("Sign in to confirm", ignoreCase = true)
+                    ) {
+                        botRejectedUntilMs[clientKey(client)] = System.currentTimeMillis() + BOT_COOLDOWN_MS
+                    }
                     lastError = IllegalStateException(msg)
                     continue
                 }
@@ -229,10 +253,13 @@ class InnerTubeExtractor(
             } catch (e: IOException) {
                 lastReason = StreamResolveException.Reason.NETWORK
                 lastError = e
+                timber.log.Timber.tag("TubeX").w("Client IO error for $videoId (${client.clientName}): ${e.message}")
             } catch (e: CoreStreamResolveException) {
                 lastError = e
+                timber.log.Timber.tag("TubeX").w("Client resolve error for $videoId (${client.clientName}): ${e.message}")
             } catch (e: Exception) {
                 lastError = e
+                timber.log.Timber.tag("TubeX").w("Client exception for $videoId (${client.clientName}): ${e.message}")
             }
         }
 

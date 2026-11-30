@@ -37,6 +37,7 @@ object CipherDeobfuscator {
 
     private var cipherWebView: CipherWebView? = null
     private var currentPlayerHash: String? = null
+    @Volatile private var cachedSts: Pair<String, Int>? = null
     private val failedSigHashes = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private const val FAILED_HASH_TTL_MS = 15 * 60 * 1000L
 
@@ -46,12 +47,17 @@ object CipherDeobfuscator {
      * SignatureTimestamp of the player JS this cipher actually deciphers with.
      */
     suspend fun signatureTimestamp(): Int? {
-        Timber.tag(TAG).d("Resolving cipher player signatureTimestamp...")
         val (playerJs, hash) = PlayerJsFetcher.getPlayerJs(forceRefresh = false) ?: run {
             Timber.tag(TAG).w("signatureTimestamp: could not fetch player JS")
             return null
         }
+        cachedSts?.let { (cachedHash, sts) ->
+            if (cachedHash == hash) return sts
+        }
         val sts = FunctionNameExtractor.extractSignatureTimestamp(playerJs)
+        if (sts != null) {
+            cachedSts = hash to sts
+        }
         Timber.tag(TAG).d("Cipher player STS (hash=$hash): $sts")
         return sts
     }
