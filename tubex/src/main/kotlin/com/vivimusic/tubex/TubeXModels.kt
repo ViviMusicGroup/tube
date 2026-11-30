@@ -11,6 +11,8 @@ enum class StreamQuality { HIGH, LOW, AUTO }
 
 enum class IpVersion { AUTO, IPV4, IPV6 }
 
+enum class PoTokenBinding { VIDEO_ID, VISITOR_DATA }
+
 data class ContentHints(
     val isExplicit: Boolean? = null,
     val isKidsContent: Boolean? = null,
@@ -42,6 +44,8 @@ data class TubeXClient(
     val isEmbedded: Boolean = false,
     val useWebPoTokens: Boolean = false,
     val requirePoToken: Boolean = false,
+    val poTokenBinding: PoTokenBinding = PoTokenBinding.VIDEO_ID,
+    val sendPoTokenInPlayerRequest: Boolean = false,
     val includeUserAgentInContext: Boolean = false,
     val apiOrigin: String = "https://www.youtube.com",
     val sendOriginHeaders: Boolean = false,
@@ -51,12 +55,14 @@ data class TubeXClient(
 
         val WEB_REMIX = TubeXClient(
             clientName = "WEB_REMIX",
-            clientVersion = "1.20261115.14.00",
+            clientVersion = "1.20260707.12.00",
             clientId = "67",
             userAgent = UA_WEB,
             loginSupported = true,
             useSignatureTimestamp = true,
             useWebPoTokens = true,
+            poTokenBinding = PoTokenBinding.VIDEO_ID,
+            sendPoTokenInPlayerRequest = false,
             apiOrigin = "https://music.youtube.com",
             sendOriginHeaders = true,
         )
@@ -71,6 +77,22 @@ data class TubeXClient(
             deviceMake = "Oculus",
             deviceModel = "Quest 3",
             androidSdkVersion = "32",
+            includeUserAgentInContext = true,
+            apiOrigin = "https://music.youtube.com",
+        )
+
+        val ANDROID_VR_1_61_48 = TubeXClient(
+            clientName = "ANDROID_VR",
+            clientVersion = "1.61.48",
+            clientId = "28",
+            userAgent = "com.google.android.apps.youtube.vr.oculus/1.61.48 (Linux; U; Android 12; en_US; Oculus Quest 3; Build/SQ3A.220605.009.A1; Cronet/132.0.6808.3)",
+            osName = "Android",
+            osVersion = "12",
+            deviceMake = "Oculus",
+            deviceModel = "Quest 3",
+            androidSdkVersion = "32",
+            includeUserAgentInContext = true,
+            apiOrigin = "https://music.youtube.com",
         )
 
         val ANDROID_VR_1_65_10 = TubeXClient(
@@ -84,34 +106,42 @@ data class TubeXClient(
             deviceModel = "Quest 3",
             androidSdkVersion = "32",
             includeUserAgentInContext = true,
+            apiOrigin = "https://music.youtube.com",
         )
 
         val IOS = TubeXClient(
             clientName = "IOS",
-            clientVersion = "21.03.1",
+            clientVersion = "21.26.4",
             clientId = "5",
-            userAgent = "com.google.ios.youtube/21.03.1 (iPhone16,2; U; CPU iOS 18_2 like Mac OS X;)",
-            osVersion = "18.2.22C152",
+            userAgent = "com.google.ios.youtube/21.26.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
+            osName = "iPhone",
+            osVersion = "18.3.2.22D82",
+            deviceMake = "Apple",
+            deviceModel = "iPhone16,2",
+            includeUserAgentInContext = true,
         )
 
         val VISIONOS = TubeXClient(
             clientName = "VISIONOS",
-            clientVersion = "0.1",
+            clientVersion = "1.02",
             clientId = "101",
-            userAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15",
+            userAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15",
             osName = "visionOS",
-            osVersion = "1.3.21O771",
+            osVersion = "26.5.23O471",
             deviceMake = "Apple",
-            deviceModel = "RealityDevice14,1",
+            deviceModel = "RealityDevice17,1",
+            apiOrigin = "https://music.youtube.com",
         )
 
         val TVHTML5 = TubeXClient(
             clientName = "TVHTML5",
-            clientVersion = "7.20260114.12.00",
+            clientVersion = "7.20260707.07.00",
             clientId = "7",
-            userAgent = "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version",
+            userAgent = "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/25.lts.30.1034943-gold (unlike Gecko), Unknown_TV_Unknown_0/Unknown (Unknown, Unknown)",
             loginSupported = true,
             useSignatureTimestamp = true,
+            useWebPoTokens = true,
+            includeUserAgentInContext = true,
             sendOriginHeaders = true,
         )
 
@@ -119,28 +149,34 @@ data class TubeXClient(
             clientName = "TVHTML5_SIMPLY",
             clientVersion = "1.0",
             clientId = "75",
-            userAgent = "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version",
+            userAgent = TVHTML5.userAgent,
             useSignatureTimestamp = true,
+            useWebPoTokens = true,
+            requirePoToken = true,
+            poTokenBinding = PoTokenBinding.VISITOR_DATA,
+            sendPoTokenInPlayerRequest = true,
+            apiOrigin = "https://music.youtube.com",
             sendOriginHeaders = true,
         )
 
         val WEB_CREATOR = TubeXClient(
             clientName = "WEB_CREATOR",
-            clientVersion = "1.20260114.00.00",
+            clientVersion = "1.20260708.06.00",
             clientId = "62",
             userAgent = UA_WEB,
             loginSupported = true,
             loginRequired = true,
             useSignatureTimestamp = true,
+            useWebPoTokens = true,
             sendOriginHeaders = true,
         )
 
         fun resolveClients(hints: ContentHints): List<TubeXClient> = when {
             hints.isUploaded == true -> listOf(TVHTML5, WEB_REMIX, WEB_CREATOR, IOS)
-            hints.isLive == true -> listOf(VISIONOS, ANDROID_VR_1_65_10, TVHTML5, WEB_REMIX, WEB_CREATOR, TVHTML5_SIMPLY, IOS)
-            hints.isKidsContent == true -> listOf(VISIONOS, ANDROID_VR_1_65_10, TVHTML5, WEB_REMIX, TVHTML5_SIMPLY, WEB_CREATOR, IOS)
-            hints.isExplicit == true -> listOf(VISIONOS, TVHTML5, WEB_REMIX, IOS)
-            else -> listOf(VISIONOS, ANDROID_VR_1_65_10, ANDROID_VR_1_43_32, TVHTML5, WEB_REMIX, TVHTML5_SIMPLY, IOS)
+            hints.isLive == true -> listOf(ANDROID_VR_1_65_10, ANDROID_VR_1_61_48, TVHTML5, WEB_REMIX, WEB_CREATOR, TVHTML5_SIMPLY, IOS, VISIONOS)
+            hints.isKidsContent == true -> listOf(WEB_REMIX, TVHTML5, WEB_CREATOR, TVHTML5_SIMPLY, ANDROID_VR_1_65_10, IOS, VISIONOS)
+            hints.isExplicit == true -> listOf(TVHTML5, WEB_REMIX, TVHTML5_SIMPLY, IOS, ANDROID_VR_1_65_10, VISIONOS)
+            else -> listOf(ANDROID_VR_1_65_10, ANDROID_VR_1_61_48, ANDROID_VR_1_43_32, WEB_REMIX, TVHTML5, TVHTML5_SIMPLY, IOS, VISIONOS)
         }
     }
 }
@@ -207,6 +243,7 @@ data class TubeXPlayerResponse(
             data class AudioTrack(
                 val displayName: String? = null,
                 val id: String? = null,
+                val audioIsDefault: Boolean? = null,
                 val isAutoDubbed: Boolean? = null,
             )
         }

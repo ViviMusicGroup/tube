@@ -16,9 +16,13 @@ import com.vivimusic.tubex.TubeXPlayerResponse
 import com.vivimusic.tubex.cipher.CipherDeobfuscator
 import com.vivimusic.tubex.cipher.RemotePlayerConfigStore
 import com.vivimusic.tubex.cipher.YouTubeCipherService
+import com.vivimusic.tubex.extraction.strategy.ClientHealthTracker
 import com.vivimusic.tubex.extraction.strategy.PoTokenProviderKind
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import java.net.URLEncoder
@@ -132,19 +136,16 @@ class InnerTubeExtractor(
     private val tokenProvider: TokenProvider,
     private val logger: InnerTubeLogger,
 ) {
-    suspend fun prewarm() {
-        tokenProvider.prewarm(innerTube.cookie)
+    suspend fun prewarm(): Unit = coroutineScope {
+        launch { runCatching { CipherDeobfuscator.signatureTimestamp() } }
+        launch { runCatching { CipherDeobfuscator.prewarm() } }
+        launch { runCatching { tokenProvider.prewarm(innerTube.cookie) } }
     }
 
     private companion object {
-        private const val BOT_COOLDOWN_MS = 5 * 60 * 1000L
-        private const val PROBE_FAIL_COOLDOWN_MS = 60 * 1000L
-        private val botRejectedUntilMs = java.util.concurrent.ConcurrentHashMap<String, Long>()
-        @Volatile private var lastSessionKey: String? = null
-        @Volatile private var stickyClientKey: String? = null
+        private val N_PARAM_REGEX = Regex("(?:[?&]|%26)n(?:=|%3[dD])", RegexOption.IGNORE_CASE)
+        private val healthTracker = ClientHealthTracker()
     }
-
-    private fun clientKey(client: TubeXClient): String = "${client.clientName}:${client.clientVersion}"
 
     suspend fun extract(
         videoId: String,
@@ -154,12 +155,8 @@ class InnerTubeExtractor(
         clientPlaybackNonce: String = generateClientPlaybackNonce(),
     ): ExtractedStream? {
         val isLoggedIn = !innerTube.cookie.isNullOrBlank()
-        val sessionKey = "${innerTube.cookie.orEmpty()}|${innerTube.visitorData.orEmpty()}"
-        if (sessionKey != lastSessionKey) {
-            botRejectedUntilMs.clear()
-            stickyClientKey = null
-            lastSessionKey = sessionKey
-        }
+        healthTracker.syncSession(innerTube.cookie, innerTube.visitorData)
+
         val coreHints = CoreContentHints(
             isExplicit = hints.isExplicit,
             isKidsContent = hints.isKidsContent,
@@ -179,18 +176,7 @@ class InnerTubeExtractor(
             throw StreamResolveException("No eligible clients for $videoId", StreamResolveException.Reason.UNPLAYABLE)
         }
 
-        val now = System.currentTimeMillis()
-        val cooledCandidates = candidates
-            .filter { (botRejectedUntilMs[clientKey(it)] ?: 0L) <= now }
-            .ifEmpty { candidates }
-
-        val sticky = stickyClientKey
-        val activeCandidates = if (sticky != null) {
-            val preferred = cooledCandidates.firstOrNull { clientKey(it) == sticky }
-            if (preferred != null) listOf(preferred) + cooledCandidates.filter { it !== preferred } else cooledCandidates
-        } else {
-            cooledCandidates
-        }
+        val activeCandidates = healthTracker.orderCandidates(candidates)
 
         var lastError: Throwable? = null
         var lastReason = StreamResolveException.Reason.UNKNOWN
@@ -198,27 +184,51 @@ class InnerTubeExtractor(
 
         for (client in activeCandidates) {
             try {
-                val sts = if (client.useSignatureTimestamp) CipherDeobfuscator.signatureTimestamp() else null
-                val poToken = if (client.useWebPoTokens) {
-                    withTimeoutOrNull(2500L) {
-                        tokenProvider.getPoToken(
-                            videoId = videoId,
-                            visitorData = innerTube.visitorData.orEmpty(),
-                            cookie = innerTube.cookie,
-                        )
+                val (response, poToken) = coroutineScope {
+                    val poTokenDeferred = if (client.useWebPoTokens && !client.sendPoTokenInPlayerRequest) {
+                        async {
+                            withTimeoutOrNull(4000L) {
+                                tokenProvider.getPoToken(
+                                    videoId = videoId,
+                                    visitorData = innerTube.visitorData.orEmpty(),
+                                    cookie = innerTube.cookie,
+                                )
+                            }
+                        }
+                    } else {
+                        null
                     }
-                } else {
-                    null
-                }
-                if (client.requirePoToken && poToken?.playerRequestToken.isNullOrBlank()) continue
 
-                val response = TubeXHttpClient.fetchPlayer(
-                    client = client,
-                    videoId = videoId,
-                    playlistId = null,
-                    signatureTimestamp = sts,
-                    poToken = poToken?.playerRequestToken,
-                )
+                    val playerPoToken = if (client.useWebPoTokens && client.sendPoTokenInPlayerRequest) {
+                        withTimeoutOrNull(4000L) {
+                            tokenProvider.getPoToken(
+                                videoId = videoId,
+                                visitorData = innerTube.visitorData.orEmpty(),
+                                cookie = innerTube.cookie,
+                            )
+                        }
+                    } else {
+                        null
+                    }
+
+                    if (client.requirePoToken && client.sendPoTokenInPlayerRequest && playerPoToken?.playerRequestToken.isNullOrBlank()) {
+                        poTokenDeferred?.cancel()
+                        return@coroutineScope null to null
+                    }
+
+                    val sts = if (client.useSignatureTimestamp) CipherDeobfuscator.signatureTimestamp() else null
+                    val playerResponse = TubeXHttpClient.fetchPlayer(
+                        client = client,
+                        videoId = videoId,
+                        playlistId = null,
+                        signatureTimestamp = sts,
+                        poToken = playerPoToken?.playerRequestToken,
+                    )
+                    val resolvedPoToken = playerPoToken ?: poTokenDeferred?.await()
+                    playerResponse to resolvedPoToken
+                }
+
+                if (response == null) continue
 
                 if (response.playabilityStatus.status != "OK") {
                     lastReason = StreamResolveException.Reason.UNPLAYABLE
@@ -230,7 +240,9 @@ class InnerTubeExtractor(
                         reason.contains("not a bot", ignoreCase = true) ||
                         reason.contains("Sign in to confirm", ignoreCase = true)
                     ) {
-                        botRejectedUntilMs[clientKey(client)] = System.currentTimeMillis() + BOT_COOLDOWN_MS
+                        healthTracker.recordBotRejection(client)
+                    } else {
+                        healthTracker.recordFailure(client)
                     }
                     lastError = IllegalStateException(msg)
                     continue
@@ -239,6 +251,7 @@ class InnerTubeExtractor(
                 val format = selectFormat(response.streamingData, audioQuality, hints.isPremium)
                 if (format == null) {
                     lastReason = StreamResolveException.Reason.NO_FORMATS
+                    healthTracker.recordFailure(client)
                     lastError = IllegalStateException("${client.clientName}: no audio formats")
                     continue
                 }
@@ -249,11 +262,12 @@ class InnerTubeExtractor(
                     }
                 if (rawUrl.isNullOrBlank()) {
                     lastReason = StreamResolveException.Reason.NO_FORMATS
+                    healthTracker.recordFailure(client)
                     lastError = IllegalStateException("${client.clientName}: could not resolve URL")
                     continue
                 }
 
-                var finalUrl = if (client.useSignatureTimestamp || client.useWebPoTokens) {
+                var finalUrl = if (client.useSignatureTimestamp || client.useWebPoTokens || N_PARAM_REGEX.containsMatchIn(rawUrl)) {
                     CipherDeobfuscator.transformNParamInUrl(rawUrl)
                 } else {
                     rawUrl
@@ -266,13 +280,12 @@ class InnerTubeExtractor(
 
                 val stream = response.toExtractedStream(videoId, format, finalUrl, client)
                 if (TubeXHttpClient.probeStreamUrl(finalUrl, client.userAgent)) {
-                    stickyClientKey = clientKey(client)
+                    healthTracker.recordSuccess(client)
                     return stream
                 }
 
                 timber.log.Timber.tag("TubeX").w("Stream URL probe failed for $videoId (${client.clientName}), trying next client")
-                botRejectedUntilMs[clientKey(client)] = System.currentTimeMillis() + PROBE_FAIL_COOLDOWN_MS
-                if (stickyClientKey == clientKey(client)) stickyClientKey = null
+                healthTracker.recordProbeFailure(client)
                 if (unverifiedFallback == null) unverifiedFallback = stream
                 continue
             } catch (e: CancellationException) {
@@ -280,12 +293,15 @@ class InnerTubeExtractor(
             } catch (e: IOException) {
                 lastReason = StreamResolveException.Reason.NETWORK
                 lastError = e
+                healthTracker.recordFailure(client)
                 timber.log.Timber.tag("TubeX").w("Client IO error for $videoId (${client.clientName}): ${e.message}")
             } catch (e: CoreStreamResolveException) {
                 lastError = e
+                healthTracker.recordFailure(client)
                 timber.log.Timber.tag("TubeX").w("Client resolve error for $videoId (${client.clientName}): ${e.message}")
             } catch (e: Exception) {
                 lastError = e
+                healthTracker.recordFailure(client)
                 timber.log.Timber.tag("TubeX").w("Client exception for $videoId (${client.clientName}): ${e.message}")
             }
         }
@@ -307,18 +323,47 @@ class InnerTubeExtractor(
         preferHighest: Boolean,
     ): TubeXPlayerResponse.StreamingData.Format? {
         if (streamingData == null) return null
-        val audioFormats = streamingData.adaptiveFormats.filter {
-            it.isAudio && (!it.url.isNullOrBlank() || !it.signatureCipher.isNullOrBlank() || !it.cipher.isNullOrBlank())
+        val validFormats = streamingData.adaptiveFormats.filter {
+            it.isAudio &&
+                it.mimeType.startsWith("audio/", ignoreCase = true) &&
+                (!it.url.isNullOrBlank() || !it.signatureCipher.isNullOrBlank() || !it.cipher.isNullOrBlank())
         }
-        if (audioFormats.isEmpty()) return null
-        val formats = audioFormats.filter { it.isOriginal }.ifEmpty { audioFormats }
+        if (validFormats.isEmpty()) return null
+        val formats = validFormats.filter { it.audioTrack?.audioIsDefault == true }
+            .ifEmpty { validFormats.filter { it.isOriginal } }
+            .ifEmpty { validFormats }
+
         if (preferHighest) {
-            return formats.firstOrNull { it.itag == 141 } ?: formats.maxByOrNull { it.bitrate }
+            return formats.firstOrNull { it.itag == 141 } ?: formats.maxByOrNull(::audioFormatScore)
         }
         return when (audioQuality) {
-            AudioQuality.LOW -> formats.minByOrNull { it.bitrate }
-            AudioQuality.HIGH, AudioQuality.AUTO -> formats.maxByOrNull { it.bitrate }
+            AudioQuality.LOW -> {
+                formats.filter { it.mimeType.contains("audio/mp4", ignoreCase = true) }.minByOrNull { it.bitrate }
+                    ?: formats.minByOrNull { it.bitrate }
+            }
+            AudioQuality.AUTO -> {
+                formats.filter { it.mimeType.contains("audio/webm", ignoreCase = true) }.maxByOrNull(::audioFormatScore)
+                    ?: formats.maxByOrNull(::audioFormatScore)
+            }
+            AudioQuality.HIGH -> formats.maxByOrNull(::audioFormatScore)
         }
+    }
+
+    private fun audioFormatScore(format: TubeXPlayerResponse.StreamingData.Format): Long {
+        val codecRank = when {
+            format.mimeType.contains("audio/webm", ignoreCase = true) -> 100
+            format.mimeType.contains("audio/mp4", ignoreCase = true) -> 50
+            else -> 0
+        }
+        val channelBonus = when (format.audioChannels) {
+            2 -> 50_000
+            1 -> 0
+            else -> 25_000
+        }
+        return codecRank * 1_000_000L +
+            channelBonus +
+            format.bitrate.toLong() +
+            (format.audioSampleRate ?: 0).coerceIn(0, 48_000) / 10
     }
 
     private fun TubeXPlayerResponse.toExtractedStream(

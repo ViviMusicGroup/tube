@@ -167,7 +167,7 @@ internal object TubeXHttpClient {
                 })
             })
         }
-        if (client.useWebPoTokens && !poToken.isNullOrBlank()) {
+        if (client.sendPoTokenInPlayerRequest && !poToken.isNullOrBlank()) {
             put("serviceIntegrityDimensions", buildJsonObject {
                 put("poToken", poToken)
             })
