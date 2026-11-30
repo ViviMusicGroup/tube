@@ -111,14 +111,10 @@ data class TubeXClient(
 
         val IOS = TubeXClient(
             clientName = "IOS",
-            clientVersion = "21.26.4",
+            clientVersion = "21.03.1",
             clientId = "5",
-            userAgent = "com.google.ios.youtube/21.26.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
-            osName = "iPhone",
-            osVersion = "18.3.2.22D82",
-            deviceMake = "Apple",
-            deviceModel = "iPhone16,2",
-            includeUserAgentInContext = true,
+            userAgent = "com.google.ios.youtube/21.03.1 (iPhone16,2; U; CPU iOS 18_2 like Mac OS X;)",
+            osVersion = "18.2.22C152",
         )
 
         val VISIONOS = TubeXClient(
@@ -172,11 +168,11 @@ data class TubeXClient(
         )
 
         fun resolveClients(hints: ContentHints): List<TubeXClient> = when {
-            hints.isUploaded == true -> listOf(TVHTML5, WEB_REMIX, WEB_CREATOR, IOS)
-            hints.isLive == true -> listOf(TVHTML5, WEB_REMIX, WEB_CREATOR, TVHTML5_SIMPLY, IOS, ANDROID_VR_1_61_48, VISIONOS)
+            hints.isUploaded == true -> listOf(WEB_REMIX, TVHTML5, WEB_CREATOR, IOS)
+            hints.isLive == true -> listOf(WEB_REMIX, TVHTML5, WEB_CREATOR, TVHTML5_SIMPLY, IOS, ANDROID_VR_1_61_48, VISIONOS)
             hints.isKidsContent == true -> listOf(WEB_REMIX, TVHTML5, WEB_CREATOR, TVHTML5_SIMPLY, IOS, VISIONOS)
-            hints.isExplicit == true -> listOf(TVHTML5, WEB_REMIX, TVHTML5_SIMPLY, IOS, VISIONOS)
-            else -> listOf(TVHTML5, WEB_REMIX, TVHTML5_SIMPLY, WEB_CREATOR, IOS, ANDROID_VR_1_61_48, ANDROID_VR_1_43_32, ANDROID_VR_1_65_10, VISIONOS)
+            hints.isExplicit == true -> listOf(WEB_REMIX, TVHTML5, TVHTML5_SIMPLY, IOS, VISIONOS)
+            else -> listOf(WEB_REMIX, TVHTML5, TVHTML5_SIMPLY, WEB_CREATOR, IOS, ANDROID_VR_1_61_48, ANDROID_VR_1_43_32, ANDROID_VR_1_65_10, VISIONOS)
         }
     }
 }

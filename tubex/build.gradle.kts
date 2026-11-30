@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "com.github.ViviMusicGroup"
-version = "1.1.8"
+version = "1.1.9"
 
 android {
     namespace = "com.vivimusic.tubex"
@@ -44,6 +44,7 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.jakewharton.timber:timber:5.0.1")
     implementation("androidx.collection:collection:1.4.5")
+    testImplementation("junit:junit:4.13.2")
 }
 
 afterEvaluate {
