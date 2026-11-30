@@ -19,6 +19,7 @@ import com.vivimusic.tubex.cipher.YouTubeCipherService
 import com.vivimusic.tubex.extraction.strategy.PoTokenProviderKind
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import java.net.URLEncoder
 import kotlin.random.Random
@@ -137,8 +138,10 @@ class InnerTubeExtractor(
 
     private companion object {
         private const val BOT_COOLDOWN_MS = 5 * 60 * 1000L
+        private const val PROBE_FAIL_COOLDOWN_MS = 60 * 1000L
         private val botRejectedUntilMs = java.util.concurrent.ConcurrentHashMap<String, Long>()
         @Volatile private var lastSessionKey: String? = null
+        @Volatile private var stickyClientKey: String? = null
     }
 
     private fun clientKey(client: TubeXClient): String = "${client.clientName}:${client.clientVersion}"
@@ -154,6 +157,7 @@ class InnerTubeExtractor(
         val sessionKey = "${innerTube.cookie.orEmpty()}|${innerTube.visitorData.orEmpty()}"
         if (sessionKey != lastSessionKey) {
             botRejectedUntilMs.clear()
+            stickyClientKey = null
             lastSessionKey = sessionKey
         }
         val coreHints = CoreContentHints(
@@ -176,22 +180,33 @@ class InnerTubeExtractor(
         }
 
         val now = System.currentTimeMillis()
-        val activeCandidates = candidates
+        val cooledCandidates = candidates
             .filter { (botRejectedUntilMs[clientKey(it)] ?: 0L) <= now }
             .ifEmpty { candidates }
 
+        val sticky = stickyClientKey
+        val activeCandidates = if (sticky != null) {
+            val preferred = cooledCandidates.firstOrNull { clientKey(it) == sticky }
+            if (preferred != null) listOf(preferred) + cooledCandidates.filter { it !== preferred } else cooledCandidates
+        } else {
+            cooledCandidates
+        }
+
         var lastError: Throwable? = null
         var lastReason = StreamResolveException.Reason.UNKNOWN
+        var unverifiedFallback: ExtractedStream? = null
 
         for (client in activeCandidates) {
             try {
                 val sts = if (client.useSignatureTimestamp) CipherDeobfuscator.signatureTimestamp() else null
                 val poToken = if (client.useWebPoTokens) {
-                    tokenProvider.getPoToken(
-                        videoId = videoId,
-                        visitorData = innerTube.visitorData.orEmpty(),
-                        cookie = innerTube.cookie,
-                    )
+                    withTimeoutOrNull(2500L) {
+                        tokenProvider.getPoToken(
+                            videoId = videoId,
+                            visitorData = innerTube.visitorData.orEmpty(),
+                            cookie = innerTube.cookie,
+                        )
+                    }
                 } else {
                     null
                 }
@@ -249,7 +264,17 @@ class InnerTubeExtractor(
                     finalUrl = "$finalUrl${sep}pot=${URLEncoder.encode(streamingPot, "UTF-8")}"
                 }
 
-                return response.toExtractedStream(videoId, format, finalUrl, client)
+                val stream = response.toExtractedStream(videoId, format, finalUrl, client)
+                if (TubeXHttpClient.probeStreamUrl(finalUrl, client.userAgent)) {
+                    stickyClientKey = clientKey(client)
+                    return stream
+                }
+
+                timber.log.Timber.tag("TubeX").w("Stream URL probe failed for $videoId (${client.clientName}), trying next client")
+                botRejectedUntilMs[clientKey(client)] = System.currentTimeMillis() + PROBE_FAIL_COOLDOWN_MS
+                if (stickyClientKey == clientKey(client)) stickyClientKey = null
+                if (unverifiedFallback == null) unverifiedFallback = stream
+                continue
             } catch (e: CancellationException) {
                 throw e
             } catch (e: IOException) {
@@ -263,6 +288,10 @@ class InnerTubeExtractor(
                 lastError = e
                 timber.log.Timber.tag("TubeX").w("Client exception for $videoId (${client.clientName}): ${e.message}")
             }
+        }
+
+        if (unverifiedFallback != null) {
+            return unverifiedFallback
         }
 
         throw StreamResolveException(

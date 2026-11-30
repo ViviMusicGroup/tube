@@ -43,6 +43,8 @@ data class TubeXClient(
     val useWebPoTokens: Boolean = false,
     val requirePoToken: Boolean = false,
     val includeUserAgentInContext: Boolean = false,
+    val apiOrigin: String = "https://www.youtube.com",
+    val sendOriginHeaders: Boolean = false,
 ) {
     companion object {
         private const val UA_WEB = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
@@ -55,6 +57,8 @@ data class TubeXClient(
             loginSupported = true,
             useSignatureTimestamp = true,
             useWebPoTokens = true,
+            apiOrigin = "https://music.youtube.com",
+            sendOriginHeaders = true,
         )
 
         val ANDROID_VR_1_43_32 = TubeXClient(
@@ -108,6 +112,7 @@ data class TubeXClient(
             userAgent = "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version",
             loginSupported = true,
             useSignatureTimestamp = true,
+            sendOriginHeaders = true,
         )
 
         val TVHTML5_SIMPLY = TubeXClient(
@@ -116,6 +121,7 @@ data class TubeXClient(
             clientId = "75",
             userAgent = "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version",
             useSignatureTimestamp = true,
+            sendOriginHeaders = true,
         )
 
         val WEB_CREATOR = TubeXClient(
@@ -126,6 +132,7 @@ data class TubeXClient(
             loginSupported = true,
             loginRequired = true,
             useSignatureTimestamp = true,
+            sendOriginHeaders = true,
         )
 
         fun resolveClients(hints: ContentHints): List<TubeXClient> = when {

@@ -28,8 +28,6 @@ import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
 internal object TubeXHttpClient {
-    private const val ORIGIN_YTM = "https://music.youtube.com"
-    private const val PLAYER_URL = "$ORIGIN_YTM/youtubei/v1/player?prettyPrint=false"
     private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
 
     private val json = Json {
@@ -61,6 +59,30 @@ internal object TubeXHttpClient {
         .readTimeout(20, TimeUnit.SECONDS)
         .build()
 
+    private val probeClient: OkHttpClient by lazy {
+        httpClient.newBuilder()
+            .connectTimeout(2500, TimeUnit.MILLISECONDS)
+            .readTimeout(2500, TimeUnit.MILLISECONDS)
+            .callTimeout(2500, TimeUnit.MILLISECONDS)
+            .build()
+    }
+
+    suspend fun probeStreamUrl(url: String, userAgent: String): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val req = Request.Builder()
+                .url(url)
+                .get()
+                .header("User-Agent", userAgent)
+                .header("Range", "bytes=0-0")
+                .build()
+            probeClient.newCall(req).execute().use { resp ->
+                resp.code == 200 || resp.code == 206
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     suspend fun fetchPlayer(
         client: TubeXClient,
         videoId: String,
@@ -69,15 +91,19 @@ internal object TubeXHttpClient {
         poToken: String?,
     ): TubeXPlayerResponse = withContext(Dispatchers.IO) {
         val bodyJson = buildPlayerBody(client, videoId, playlistId, signatureTimestamp, poToken)
+        val playerUrl = "${client.apiOrigin}/youtubei/v1/player?prettyPrint=false"
         val reqBuilder = Request.Builder()
-            .url(PLAYER_URL)
+            .url(playerUrl)
             .post(json.encodeToString(bodyJson).toRequestBody(JSON_MEDIA_TYPE))
             .header("User-Agent", client.userAgent)
             .header("X-Goog-Api-Format-Version", "1")
             .header("X-YouTube-Client-Name", client.clientId)
             .header("X-YouTube-Client-Version", client.clientVersion)
-            .header("X-Origin", ORIGIN_YTM)
-            .header("Referer", "$ORIGIN_YTM/")
+
+        if (client.sendOriginHeaders) {
+            reqBuilder.header("X-Origin", client.apiOrigin)
+            reqBuilder.header("Referer", "${client.apiOrigin}/")
+        }
 
         TubeX.visitorData?.takeIf { it.isNotBlank() }?.let {
             reqBuilder.header("X-Goog-Visitor-Id", it)
@@ -87,7 +113,7 @@ internal object TubeXHttpClient {
             val cookie = TubeX.cookie
             if (!cookie.isNullOrBlank()) {
                 reqBuilder.header("Cookie", cookie)
-                computeSapisidAuth(cookie)?.let { reqBuilder.header("Authorization", it) }
+                computeSapisidAuth(cookie, client.apiOrigin)?.let { reqBuilder.header("Authorization", it) }
             }
         }
 
@@ -150,7 +176,7 @@ internal object TubeXHttpClient {
         put("racyCheckOk", true)
     }
 
-    private fun computeSapisidAuth(cookie: String): String? {
+    private fun computeSapisidAuth(cookie: String, origin: String): String? {
         val cookies = cookie.split(";").mapNotNull { part ->
             val idx = part.indexOf('=')
             if (idx > 0) part.substring(0, idx).trim() to part.substring(idx + 1).trim() else null
@@ -160,7 +186,7 @@ internal object TubeXHttpClient {
             ?: cookies["__Secure-1PAPISID"]
             ?: return null
         val timestamp = System.currentTimeMillis() / 1000L
-        val input = "$timestamp $sapisid $ORIGIN_YTM"
+        val input = "$timestamp $sapisid $origin"
         val digest = MessageDigest.getInstance("SHA-1").digest(input.toByteArray())
         val hex = digest.joinToString("") { "%02x".format(it) }
         return "SAPISIDHASH ${timestamp}_$hex"
