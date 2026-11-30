@@ -67,13 +67,18 @@ internal object TubeXHttpClient {
             .build()
     }
 
-    suspend fun probeStreamUrl(url: String, userAgent: String): Boolean = withContext(Dispatchers.IO) {
+    suspend fun probeStreamUrl(url: String, userAgent: String, contentLengthBytes: Long? = null): Boolean = withContext(Dispatchers.IO) {
         try {
+            val rangeHeader = if (contentLengthBytes != null && contentLengthBytes > 524_288L) {
+                "bytes=524288-524288"
+            } else {
+                "bytes=0-0"
+            }
             val req = Request.Builder()
                 .url(url)
                 .get()
                 .header("User-Agent", userAgent)
-                .header("Range", "bytes=0-0")
+                .header("Range", rangeHeader)
                 .build()
             probeClient.newCall(req).execute().use { resp ->
                 resp.code == 200 || resp.code == 206

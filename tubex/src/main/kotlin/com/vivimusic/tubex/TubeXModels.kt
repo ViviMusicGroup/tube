@@ -173,10 +173,10 @@ data class TubeXClient(
 
         fun resolveClients(hints: ContentHints): List<TubeXClient> = when {
             hints.isUploaded == true -> listOf(TVHTML5, WEB_REMIX, WEB_CREATOR, IOS)
-            hints.isLive == true -> listOf(ANDROID_VR_1_65_10, ANDROID_VR_1_61_48, TVHTML5, WEB_REMIX, WEB_CREATOR, TVHTML5_SIMPLY, IOS, VISIONOS)
-            hints.isKidsContent == true -> listOf(WEB_REMIX, TVHTML5, WEB_CREATOR, TVHTML5_SIMPLY, ANDROID_VR_1_65_10, IOS, VISIONOS)
-            hints.isExplicit == true -> listOf(TVHTML5, WEB_REMIX, TVHTML5_SIMPLY, IOS, ANDROID_VR_1_65_10, VISIONOS)
-            else -> listOf(ANDROID_VR_1_65_10, ANDROID_VR_1_61_48, ANDROID_VR_1_43_32, WEB_REMIX, TVHTML5, TVHTML5_SIMPLY, IOS, VISIONOS)
+            hints.isLive == true -> listOf(TVHTML5, WEB_REMIX, WEB_CREATOR, TVHTML5_SIMPLY, IOS, ANDROID_VR_1_61_48, VISIONOS)
+            hints.isKidsContent == true -> listOf(WEB_REMIX, TVHTML5, WEB_CREATOR, TVHTML5_SIMPLY, IOS, VISIONOS)
+            hints.isExplicit == true -> listOf(TVHTML5, WEB_REMIX, TVHTML5_SIMPLY, IOS, VISIONOS)
+            else -> listOf(TVHTML5, WEB_REMIX, TVHTML5_SIMPLY, WEB_CREATOR, IOS, ANDROID_VR_1_61_48, ANDROID_VR_1_43_32, ANDROID_VR_1_65_10, VISIONOS)
         }
     }
 }
