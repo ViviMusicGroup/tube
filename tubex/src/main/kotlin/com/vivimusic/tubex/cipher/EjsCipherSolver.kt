@@ -153,6 +153,13 @@ object EjsCipherSolver {
 <html><head>
 <script src="meriyah.js"></script>
 <script src="astring.js"></script>
+<script>
+function require(name) {
+    if (name === 'meriyah') return meriyah;
+    if (name === 'astring') return astring;
+    throw new Error('Unknown module: ' + name);
+}
+</script>
 <script src="yt.solver.core.js"></script>
 <script>
 var _sigSolver = null;
@@ -169,7 +176,8 @@ function initSolver() {
                     EjsBridge.onSolverError('Player JS too small');
                     return;
                 }
-                var result = jsc({
+                var jscFn = typeof jsc === 'function' ? jsc : jsc.default;
+                var result = jscFn({
                     type: 'player',
                     player: playerCode,
                     requests: [],

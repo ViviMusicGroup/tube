@@ -6,7 +6,7 @@ import org.junit.Test
 class StreamProbeLiveTest {
     @Test
     fun probeAllClientsOnFailingVideo() = runBlocking {
-        val videoId = "7ehAme-SRGI"
+        val videoIds = listOf("7ehAme-SRGI", "wPY6dOC-MDA", "XSqx8Ibkzrk")
         val clients = listOf(
             "WEB_REMIX" to TubeXClient.WEB_REMIX,
             "TVHTML5" to TubeXClient.TVHTML5,
@@ -30,7 +30,9 @@ class StreamProbeLiveTest {
         println("VISITOR_DATA=${visitorData?.take(20)}...")
 
         var anyWorking = false
-        for ((name, client) in clients) {
+        for (videoId in videoIds) {
+            println("=== VIDEO $videoId ===")
+            for ((name, client) in clients) {
             try {
                 val sts = if (client.useSignatureTimestamp) 20779 else null
                 val resp = TubeXHttpClient.fetchPlayer(
@@ -61,6 +63,7 @@ class StreamProbeLiveTest {
                 }
             } catch (e: Exception) {
                 println("CLIENT=$name | EXCEPTION=${e.message}")
+            }
             }
         }
         println("ANY_DIRECT_WORKING=$anyWorking")
