@@ -69,19 +69,15 @@ internal object TubeXHttpClient {
         poToken: String?,
     ): TubeXPlayerResponse = withContext(Dispatchers.IO) {
         val bodyJson = buildPlayerBody(client, videoId, playlistId, signatureTimestamp, poToken)
-        val isWebClient = client.clientName.startsWith("WEB") || client.clientName.startsWith("TVHTML5")
         val reqBuilder = Request.Builder()
             .url(PLAYER_URL)
             .post(json.encodeToString(bodyJson).toRequestBody(JSON_MEDIA_TYPE))
             .header("User-Agent", client.userAgent)
+            .header("X-Goog-Api-Format-Version", "1")
             .header("X-YouTube-Client-Name", client.clientId)
             .header("X-YouTube-Client-Version", client.clientVersion)
-            .apply {
-                if (isWebClient) {
-                    header("Origin", ORIGIN_YTM)
-                    header("Referer", "$ORIGIN_YTM/")
-                }
-            }
+            .header("X-Origin", ORIGIN_YTM)
+            .header("Referer", "$ORIGIN_YTM/")
 
         TubeX.visitorData?.takeIf { it.isNotBlank() }?.let {
             reqBuilder.header("X-Goog-Visitor-Id", it)
@@ -155,11 +151,13 @@ internal object TubeXHttpClient {
     }
 
     private fun computeSapisidAuth(cookie: String): String? {
-        val sapisid = cookie.split(";")
-            .map { it.trim() }
-            .firstOrNull { it.startsWith("SAPISID=") }
-            ?.substringAfter("SAPISID=")
-            ?.takeIf { it.isNotBlank() }
+        val cookies = cookie.split(";").mapNotNull { part ->
+            val idx = part.indexOf('=')
+            if (idx > 0) part.substring(0, idx).trim() to part.substring(idx + 1).trim() else null
+        }.toMap()
+        val sapisid = cookies["SAPISID"]
+            ?: cookies["__Secure-3PAPISID"]
+            ?: cookies["__Secure-1PAPISID"]
             ?: return null
         val timestamp = System.currentTimeMillis() / 1000L
         val input = "$timestamp $sapisid $ORIGIN_YTM"

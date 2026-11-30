@@ -189,7 +189,9 @@ class InnerTubeExtractor(
 
                 if (response.playabilityStatus.status != "OK") {
                     lastReason = StreamResolveException.Reason.UNPLAYABLE
-                    lastError = IllegalStateException("${client.clientName}: ${response.playabilityStatus.status}")
+                    val msg = "${client.clientName}: ${response.playabilityStatus.status} (${response.playabilityStatus.reason.orEmpty()})"
+                    timber.log.Timber.tag("TubeX").w("Client rejected for $videoId -> $msg")
+                    lastError = IllegalStateException(msg)
                     continue
                 }
 
