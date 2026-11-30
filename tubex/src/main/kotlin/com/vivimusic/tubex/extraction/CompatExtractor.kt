@@ -135,9 +135,11 @@ class InnerTubeExtractor(
         tokenProvider.prewarm(innerTube.cookie)
     }
 
-    private const val BOT_COOLDOWN_MS = 5 * 60 * 1000L
-    private val botRejectedUntilMs = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    @Volatile private var lastSessionKey: String? = null
+    private companion object {
+        private const val BOT_COOLDOWN_MS = 5 * 60 * 1000L
+        private val botRejectedUntilMs = java.util.concurrent.ConcurrentHashMap<String, Long>()
+        @Volatile private var lastSessionKey: String? = null
+    }
 
     private fun clientKey(client: TubeXClient): String = "${client.clientName}:${client.clientVersion}"
 

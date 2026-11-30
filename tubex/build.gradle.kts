@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "com.github.ViviMusicGroup"
-version = "1.1.3"
+version = "1.1.4"
 
 android {
     namespace = "com.vivimusic.tubex"
