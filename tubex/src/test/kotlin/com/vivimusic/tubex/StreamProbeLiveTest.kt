@@ -50,8 +50,12 @@ class StreamProbeLiveTest {
 
                 val probe0 = if (directUrl != null) TubeXHttpClient.probeStreamUrl(directUrl, client.userAgent, 0L) else false
                 val probe512k = if (directUrl != null) TubeXHttpClient.probeStreamUrl(directUrl, client.userAgent, len) else false
+                val unboundedCode = if (directUrl != null) {
+                    val req = okhttp3.Request.Builder().url(directUrl).get().header("User-Agent", client.userAgent).build()
+                    clientHttp.newCall(req).execute().use { it.code }
+                } else -1
 
-                println("CLIENT=$name | status=$status | reason=$reason | adaptiveAudio=${audioFormats.size} | legacy=${legacyFormats.size} | direct=${directUrl != null} | cipher=$cipherCount | probe0=$probe0 | probe512k=$probe512k")
+                println("CLIENT=$name | status=$status | reason=$reason | adaptiveAudio=${audioFormats.size} | legacy=${legacyFormats.size} | direct=${directUrl != null} | cipher=$cipherCount | probe0=$probe0 | probe512k=$probe512k | unbounded=$unboundedCode")
                 if (status == "OK" && probe512k) {
                     anyWorking = true
                 }
