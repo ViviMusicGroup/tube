@@ -14,6 +14,11 @@ android {
 
     defaultConfig {
         minSdk = 26
+        buildConfigField("String", "TUBEX_VERSION", "\"${project.version}\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     compileOptions {
