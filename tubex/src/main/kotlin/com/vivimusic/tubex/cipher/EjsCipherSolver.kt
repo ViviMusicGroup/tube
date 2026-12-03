@@ -62,6 +62,18 @@ object EjsCipherSolver {
             }
         }
 
+    suspend fun prewarm() {
+        solverMutex.withLock {
+            try {
+                getOrCreateSolver(forceRefresh = false)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.tag(TAG).w(e, "EJS prewarm failed: ${e.message}")
+            }
+        }
+    }
+
     suspend fun close() {
         solverMutex.withLock {
             closeLocked()
@@ -90,7 +102,7 @@ object EjsCipherSolver {
         }
         return try {
             Timber.tag(TAG).d("Initializing EJS AST solver (hash=$hash, ${playerJs.length} chars)")
-            SolverWebView.create(CipherDeobfuscator.appContext, playerJs).also {
+            SolverWebView.create(CipherDeobfuscator.appContext, playerJs, hash).also {
                 if (!it.sigFunctionAvailable && !it.nFunctionAvailable) {
                     failedInitHash = hash
                 }
@@ -108,6 +120,7 @@ object EjsCipherSolver {
     private class SolverWebView private constructor(
         context: Context,
         private val playerJs: String,
+        private val playerHash: String,
         private val initContinuation: Continuation<SolverWebView>,
     ) {
         private val webView = WebView(context)
@@ -141,16 +154,23 @@ object EjsCipherSolver {
 
         private fun loadSolverAndPlayer() {
             val cacheDir = File(webView.context.cacheDir, "tubex_ejs_solver").apply { mkdirs() }
-            val assetManager = webView.context.assets
-            for (file in listOf("meriyah.js", "astring.js", "yt.solver.core.js")) {
-                assetManager.open("tubex_solver/$file").use { input ->
-                    File(cacheDir, file).outputStream().use { output -> input.copyTo(output) }
-                }
-            }
-            File(cacheDir, "player.js").writeText(playerJs)
+            val prepFile = File(cacheDir, "$playerHash.prep.js")
+            val hasCachedPrep = prepFile.exists() && prepFile.length() > 1000L
 
-            val html = """<!DOCTYPE html>
-<html><head>
+            if (!hasCachedPrep) {
+                val assetManager = webView.context.assets
+                for (file in listOf("meriyah.js", "astring.js", "yt.solver.core.js")) {
+                    assetManager.open("tubex_solver/$file").use { input ->
+                        File(cacheDir, file).outputStream().use { output -> input.copyTo(output) }
+                    }
+                }
+                File(cacheDir, "player.js").writeText(playerJs)
+            }
+
+            val scriptsBlock = if (hasCachedPrep) {
+                ""
+            } else {
+                """
 <script src="meriyah.js"></script>
 <script src="astring.js"></script>
 <script>
@@ -160,7 +180,11 @@ function require(name) {
     throw new Error('Unknown module: ' + name);
 }
 </script>
-<script src="yt.solver.core.js"></script>
+<script src="yt.solver.core.js"></script>"""
+            }
+
+            val html = """<!DOCTYPE html>
+<html><head>$scriptsBlock
 <script>
 var _sigSolver = null;
 var _nSolver = null;
@@ -168,27 +192,32 @@ var _nSolver = null;
 function initSolver() {
     try {
         var xhr = new XMLHttpRequest();
-        xhr.open('GET', 'player.js', true);
+        xhr.open('GET', '${if (hasCachedPrep) prepFile.name else "player.js"}', true);
         xhr.onload = function() {
             try {
-                var playerCode = xhr.responseText;
-                if (!playerCode || playerCode.length < 1000) {
-                    EjsBridge.onSolverError('Player JS too small');
+                var text = xhr.responseText;
+                if (!text || text.length < 1000) {
+                    EjsBridge.onSolverError('JS payload too small');
                     return;
                 }
-                var jscFn = typeof jsc === 'function' ? jsc : jsc.default;
-                var result = jscFn({
-                    type: 'player',
-                    player: playerCode,
-                    requests: [],
-                    output_preprocessed: true
-                });
-                if (result.type === 'error') {
-                    EjsBridge.onSolverError('EJS preprocess: ' + result.error);
-                    return;
+                var prepCode = text;
+                if (${!hasCachedPrep}) {
+                    var jscFn = typeof jsc === 'function' ? jsc : jsc.default;
+                    var result = jscFn({
+                        type: 'player',
+                        player: text,
+                        requests: [],
+                        output_preprocessed: true
+                    });
+                    if (result.type === 'error') {
+                        EjsBridge.onSolverError('EJS preprocess: ' + result.error);
+                        return;
+                    }
+                    prepCode = result.preprocessed_player;
+                    EjsBridge.savePreprocessed(prepCode);
                 }
                 var resultObj = { n: null, sig: null };
-                (new Function('_result', result.preprocessed_player))(resultObj);
+                (new Function('_result', prepCode))(resultObj);
                 _sigSolver = resultObj.sig;
                 _nSolver = resultObj.n;
                 EjsBridge.onSolverReady(
@@ -196,6 +225,7 @@ function initSolver() {
                     (typeof _nSolver === 'function').toString()
                 );
             } catch (e) {
+                if ($hasCachedPrep) { EjsBridge.clearPreprocessed(); }
                 EjsBridge.onSolverError(e.toString());
             }
         };
@@ -231,6 +261,22 @@ function solveN(nVal) {
 </head><body onload="initSolver()"></body></html>"""
 
             webView.loadDataWithBaseURL("file://${cacheDir.absolutePath}/", html, "text/html", "utf-8", null)
+        }
+
+        @JavascriptInterface
+        fun savePreprocessed(code: String) {
+            runCatching {
+                val cacheDir = File(webView.context.cacheDir, "tubex_ejs_solver").apply { mkdirs() }
+                File(cacheDir, "$playerHash.prep.js").writeText(code)
+            }
+        }
+
+        @JavascriptInterface
+        fun clearPreprocessed() {
+            runCatching {
+                val cacheDir = File(webView.context.cacheDir, "tubex_ejs_solver")
+                File(cacheDir, "$playerHash.prep.js").delete()
+            }
         }
 
         @JavascriptInterface
@@ -283,10 +329,10 @@ function solveN(nVal) {
             s.replace("\\", "\\\\").replace("'", "\\'").replace("\n", "\\n").replace("\r", "\\r")
 
         companion object {
-            suspend fun create(context: Context, playerJs: String): SolverWebView =
+            suspend fun create(context: Context, playerJs: String, playerHash: String): SolverWebView =
                 withContext(Dispatchers.Main) {
                     suspendCancellableCoroutine { cont ->
-                        SolverWebView(context, playerJs, cont).loadSolverAndPlayer()
+                        SolverWebView(context, playerJs, playerHash, cont).loadSolverAndPlayer()
                     }
                 }
         }

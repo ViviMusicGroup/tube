@@ -63,13 +63,11 @@ object CipherDeobfuscator {
     }
 
     /**
-     * Prewarm the cipher WebView ahead of playback.
+     * Prewarm the EJS AST cipher solver ahead of playback.
      */
     suspend fun prewarm() {
-        Timber.tag(TAG).d("Prewarming cipher WebView...")
-        deobfuscateMutex.withLock {
-            getOrCreateWebView(forceRefresh = false)
-        }
+        Timber.tag(TAG).d("Prewarming EJS cipher solver...")
+        EjsCipherSolver.prewarm()
     }
 
     /**

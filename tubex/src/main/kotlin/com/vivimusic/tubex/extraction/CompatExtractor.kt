@@ -4,6 +4,7 @@
  */
 package com.vivimusic.tubex.extraction
 
+import androidx.collection.LruCache
 import com.vivimusic.tubex.ContentHints as CoreContentHints
 import com.vivimusic.tubex.InnerTube
 import com.vivimusic.tubex.InnerTubeLogger
@@ -145,6 +146,7 @@ class InnerTubeExtractor(
     private companion object {
         private val N_PARAM_REGEX = Regex("(?:[?&]|%26)n(?:=|%3[dD])", RegexOption.IGNORE_CASE)
         private val healthTracker = ClientHealthTracker()
+        private val streamCache = LruCache<String, ExtractedStream>(20)
     }
 
     suspend fun extract(
@@ -156,6 +158,15 @@ class InnerTubeExtractor(
     ): ExtractedStream? {
         val isLoggedIn = !innerTube.cookie.isNullOrBlank()
         healthTracker.syncSession(innerTube.cookie, innerTube.visitorData)
+
+        val cacheKey = "$videoId|${audioQuality.name}|${hints.isPremium}|${hints.playbackClientOverrideId.orEmpty()}"
+        streamCache.get(cacheKey)?.let { cached ->
+            val remainingMs = (cached.expiresAt?.toEpochMilliseconds() ?: 0L) - System.currentTimeMillis()
+            if (remainingMs > 60_000L && cached.clientName !in excludedClients) {
+                return cached
+            }
+            streamCache.remove(cacheKey)
+        }
 
         val coreHints = CoreContentHints(
             isExplicit = hints.isExplicit,
@@ -279,8 +290,11 @@ class InnerTubeExtractor(
                 }
 
                 val stream = response.toExtractedStream(videoId, format, finalUrl, client)
-                if (TubeXHttpClient.probeStreamUrl(finalUrl, client.userAgent, format.contentLength)) {
+                if (healthTracker.isProvenHealthy(client) ||
+                    TubeXHttpClient.probeStreamUrl(finalUrl, client.userAgent, format.contentLength)
+                ) {
                     healthTracker.recordSuccess(client)
+                    streamCache.put(cacheKey, stream)
                     return stream
                 }
 

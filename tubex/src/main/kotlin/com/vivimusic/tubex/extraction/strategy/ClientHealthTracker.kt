@@ -45,6 +45,12 @@ internal class ClientHealthTracker {
         return indexed.map { it.value }
     }
 
+    fun isProvenHealthy(client: TubeXClient): Boolean {
+        val k = key(client)
+        val now = System.currentTimeMillis()
+        return (scores[k] ?: 0) > 0 && (cooldownUntilMs[k] ?: 0L) <= now
+    }
+
     fun recordSuccess(client: TubeXClient) {
         val k = key(client)
         stickyClientKey = k
