@@ -19,6 +19,9 @@ object PlayerJsFetcher {
     private const val PLAYER_JS_URL_TEMPLATE = "https://www.youtube.com/s/player/%s/player_ias.vflset/en_GB/base.js"
     private const val CACHE_TTL_MS = 6 * 60 * 60 * 1000L // 6 hours
 
+    @Volatile
+    private var memoryCache: Pair<Pair<String, String>, Long>? = null
+
     private val httpClient = OkHttpClient.Builder()
         .proxy(TubeX.proxy)
         .build()
@@ -39,8 +42,14 @@ object PlayerJsFetcher {
 
             // Check cache first (unless forced refresh)
             if (!forceRefresh) {
+                memoryCache?.let { (cached, cachedAt) ->
+                    if (System.currentTimeMillis() - cachedAt < CACHE_TTL_MS) {
+                        return@withContext cached
+                    }
+                }
                 val cached = readFromCache()
                 if (cached != null) {
+                    memoryCache = cached to System.currentTimeMillis()
                     Timber.tag(TAG).d("Using cached player JS (hash=${cached.second})")
                     return@withContext cached
                 }
@@ -64,8 +73,10 @@ object PlayerJsFetcher {
 
             // Cache the result
             writeToCache(hash, playerJs)
+            val result = Pair(playerJs, hash)
+            memoryCache = result to System.currentTimeMillis()
 
-            Pair(playerJs, hash)
+            result
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "getPlayerJs exception: ${e.message}")
             null
@@ -73,6 +84,7 @@ object PlayerJsFetcher {
     }
 
     fun invalidateCache() {
+        memoryCache = null
         try {
             val cacheDir = getCacheDir()
             if (cacheDir.exists()) {
