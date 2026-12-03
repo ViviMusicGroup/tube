@@ -143,10 +143,14 @@ class InnerTubeExtractor(
         launch { runCatching { tokenProvider.prewarm(innerTube.cookie) } }
     }
 
-    private companion object {
+    companion object {
         private val N_PARAM_REGEX = Regex("(?:[?&]|%26)n(?:=|%3[dD])", RegexOption.IGNORE_CASE)
         private val healthTracker = ClientHealthTracker()
         private val streamCache = LruCache<String, ExtractedStream>(20)
+
+        internal fun clearStreamCache() {
+            streamCache.evictAll()
+        }
     }
 
     suspend fun extract(

@@ -268,6 +268,7 @@ object TubeX {
     }
 
     suspend fun refreshAfterStreamRejection(): Boolean {
+        com.vivimusic.tubex.extraction.InnerTubeExtractor.clearStreamCache()
         PlayerJsFetcher.invalidateCache()
         EjsCipherSolver.close()
         return PlayerConfigStore.triggerUpdate()
