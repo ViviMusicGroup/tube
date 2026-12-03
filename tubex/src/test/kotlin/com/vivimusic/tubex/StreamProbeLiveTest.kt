@@ -6,7 +6,7 @@ import org.junit.Test
 class StreamProbeLiveTest {
     @Test
     fun probeAllClientsOnFailingVideo() = runBlocking {
-        val videoIds = listOf("7ehAme-SRGI", "wPY6dOC-MDA", "XSqx8Ibkzrk")
+        val videoIds = listOf("i1o1p_DD6TU", "AxN0RjNx6WM", "I94fhjQ-U30")
         val clients = listOf(
             "WEB_REMIX" to TubeXClient.WEB_REMIX,
             "TVHTML5" to TubeXClient.TVHTML5,

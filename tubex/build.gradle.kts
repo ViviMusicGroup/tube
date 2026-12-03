@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "com.github.ViviMusicGroup"
-version = "1.1.11"
+version = "1.1.13"
 
 android {
     namespace = "com.vivimusic.tubex"
@@ -14,6 +14,7 @@ android {
 
     defaultConfig {
         minSdk = 26
+        consumerProguardFiles("consumer-rules.pro")
         buildConfigField("String", "TUBEX_VERSION", "\"${project.version}\"")
     }
 

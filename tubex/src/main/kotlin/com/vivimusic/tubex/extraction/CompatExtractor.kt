@@ -389,6 +389,9 @@ class InnerTubeExtractor(
             clientName = client.clientName,
             headers = mapOf("User-Agent" to client.userAgent),
             expiresAt = Instant.fromEpochMilliseconds(Clock.System.now().toEpochMilliseconds() + ttlSeconds * 1000L),
+            requireBoundedRange = true,
+            rangeChunkSizeBytes = 512L * 1024L,
+            useRangeChunks = true,
             mediaMetadata = videoDetails?.let { vd ->
                 ExtractedStream.MediaMetadata(
                     title = vd.title,
