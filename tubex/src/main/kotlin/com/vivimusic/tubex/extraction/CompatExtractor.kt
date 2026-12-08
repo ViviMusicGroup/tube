@@ -163,7 +163,7 @@ class InnerTubeExtractor(
         val isLoggedIn = !innerTube.cookie.isNullOrBlank()
         healthTracker.syncSession(innerTube.cookie, innerTube.visitorData)
 
-        val cacheKey = "$videoId|${audioQuality.name}|${hints.isPremium}|${hints.playbackClientOverrideId.orEmpty()}"
+        val cacheKey = "$videoId|${audioQuality.name}|${hints.isPremium}|${hints.playbackClientOverrideId.orEmpty()}|${hints.allowBoundedRange}"
         streamCache.get(cacheKey)?.let { cached ->
             val remainingMs = (cached.expiresAt?.toEpochMilliseconds() ?: 0L) - System.currentTimeMillis()
             if (remainingMs > 60_000L && cached.clientName !in excludedClients) {
@@ -293,7 +293,7 @@ class InnerTubeExtractor(
                     finalUrl = "$finalUrl${sep}pot=${URLEncoder.encode(streamingPot, "UTF-8")}"
                 }
 
-                val stream = response.toExtractedStream(videoId, format, finalUrl, client)
+                val stream = response.toExtractedStream(videoId, format, finalUrl, client, hints.allowBoundedRange)
                 if (healthTracker.isProvenHealthy(client) ||
                     TubeXHttpClient.probeStreamUrl(finalUrl, client.userAgent, format.contentLength)
                 ) {
@@ -389,6 +389,7 @@ class InnerTubeExtractor(
         format: TubeXPlayerResponse.StreamingData.Format,
         audioUrl: String,
         client: TubeXClient,
+        allowBoundedRange: Boolean,
     ): ExtractedStream {
         val mimeBase = format.mimeType.substringBefore(";").trim().ifBlank { null }
         val codecs = Regex("""codecs="([^"]+)"""").find(format.mimeType)?.groupValues?.getOrNull(1)
@@ -407,9 +408,9 @@ class InnerTubeExtractor(
             clientName = client.clientName,
             headers = mapOf("User-Agent" to client.userAgent),
             expiresAt = Instant.fromEpochMilliseconds(Clock.System.now().toEpochMilliseconds() + ttlSeconds * 1000L),
-            requireBoundedRange = true,
-            rangeChunkSizeBytes = 512L * 1024L,
-            useRangeChunks = true,
+            requireBoundedRange = allowBoundedRange,
+            rangeChunkSizeBytes = if (allowBoundedRange) 512L * 1024L else 0L,
+            useRangeChunks = allowBoundedRange,
             mediaMetadata = videoDetails?.let { vd ->
                 ExtractedStream.MediaMetadata(
                     title = vd.title,
