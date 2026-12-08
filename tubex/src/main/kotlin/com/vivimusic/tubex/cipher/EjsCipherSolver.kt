@@ -5,6 +5,8 @@
 package com.vivimusic.tubex.cipher
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
@@ -288,12 +290,18 @@ function solveN(nVal) {
         }
 
         fun close() {
-            webView.clearHistory()
-            webView.clearCache(true)
-            webView.loadUrl("about:blank")
-            webView.onPause()
-            webView.removeAllViews()
-            webView.destroy()
+            if (Looper.myLooper() != Looper.getMainLooper()) {
+                Handler(Looper.getMainLooper()).post { close() }
+                return
+            }
+            runCatching {
+                webView.clearHistory()
+                webView.clearCache(true)
+                webView.loadUrl("about:blank")
+                webView.onPause()
+                webView.removeAllViews()
+                webView.destroy()
+            }
         }
 
         private fun escapeJs(s: String): String =
