@@ -43,7 +43,7 @@ internal object TubeXHttpClient {
                 return when (TubeX.ipVersion) {
                     IpVersion.IPV4 -> addresses.filterIsInstance<Inet4Address>().ifEmpty { addresses }
                     IpVersion.IPV6 -> addresses.filterIsInstance<Inet6Address>().ifEmpty { addresses }
-                    IpVersion.AUTO -> addresses
+                    IpVersion.AUTO -> addresses.sortedBy { if (it is Inet4Address) 0 else 1 }
                 }
             }
         })
