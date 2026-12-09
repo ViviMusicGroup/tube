@@ -294,8 +294,7 @@ class InnerTubeExtractor(
                 }
 
                 val stream = response.toExtractedStream(videoId, format, finalUrl, client, hints.allowBoundedRange)
-                if (client.clientName == "TVHTML5_SIMPLY" ||
-                    healthTracker.isProvenHealthy(client) ||
+                if (healthTracker.isProvenHealthy(client) ||
                     TubeXHttpClient.probeStreamUrl(finalUrl, client.userAgent, format.contentLength)
                 ) {
                     healthTracker.recordSuccess(client)
